@@ -1,9 +1,12 @@
-import { BATTLE_RES_SPELL_IDS, hasBattleResPool } from 'common/battleRes';
 import { captureException } from 'common/errorLogger';
 import { fetchEvents } from 'common/fetchWclApi';
 import { AnyEvent, CastEvent, EventType } from 'parser/core/Events';
 import { WCLFight } from 'parser/core/Fight';
-import { isCommonError } from '../handleApiError';
+import { isCommonError } from '../../handleApiError';
+import {
+  BATTLE_RES_SPELL_IDS,
+  hasBattleResPool,
+} from 'src/parser/shared/modules/spells/BattleRes/consts';
 
 const BATTLE_RES_FILTER = `type = "cast" and ability.id in (${BATTLE_RES_SPELL_IDS.join(', ')})`;
 
@@ -13,15 +16,8 @@ const isBattleResCast = (event: AnyEvent): event is CastEvent =>
 const castKey = (event: CastEvent) =>
   `${event.timestamp}-${event.sourceID}-${event.targetID}-${event.ability.guid}`;
 
-export function shouldLoadBattleResCasts(
-  fight: WCLFight,
-  playerId: number,
-  events: AnyEvent[],
-): boolean {
-  return (
-    hasBattleResPool(fight) &&
-    events.some((event) => isBattleResCast(event) && event.sourceID === playerId)
-  );
+export function shouldLoadBattleResCasts(fight: WCLFight): boolean {
+  return hasBattleResPool(fight);
 }
 
 export function mergeBattleResCasts(events: AnyEvent[], extra: AnyEvent[]): AnyEvent[] {
@@ -48,10 +44,9 @@ export function mergeBattleResCasts(events: AnyEvent[], extra: AnyEvent[]): AnyE
 export async function loadBattleResCasts(
   reportCode: string,
   fight: WCLFight,
-  playerId: number,
   events: AnyEvent[],
 ): Promise<AnyEvent[]> {
-  if (!shouldLoadBattleResCasts(fight, playerId, events)) {
+  if (!shouldLoadBattleResCasts(fight)) {
     return events;
   }
 

@@ -6,4 +6,3 @@ export { default as SoulcoilerRitualVessel } from './trinkets/SoulcoilerRitualVe
 export { default as TwistedHorrorsTendril } from './trinkets/TwistedHorrorsTendril';
 export { default as UnstableFelheartCrystal } from './trinkets/UnstableFelheartCrystal';
 export { default as VolatileVoidSuffuser } from './trinkets/VolatileVoidSuffuser';
-export { default as EmergencySoulLink } from './consumables/EmergencySoulLink';
