@@ -116,6 +116,7 @@ import TwistedHorrorsTendril from 'parser/retail/modules/items/midnight/trinkets
 import FrenziedFocus from 'parser/retail/modules/items/midnight/enchants/FrenziedFocus';
 import SoulcoilerRitualVessel from 'parser/retail/modules/items/midnight/trinkets/SoulcoilerRitualVessel';
 import UnstableFelheartCrystal from 'parser/retail/modules/items/midnight/trinkets/UnstableFelheartCrystal';
+import BattleRes from '../shared/modules/spells/BattleRes';
 // This prints to console anything that the DI has to do
 const debugDependencyInjection = false;
 const MAX_DI_ITERATIONS = 100;
@@ -165,6 +166,7 @@ class CombatLogParser {
     enemiesHealth: EnemiesHealth,
     pets: Pets,
     spellManaCost: SpellManaCost,
+    battleRes: BattleRes,
 
     eventHistory: EventHistory,
     abilityTracker: AbilityTracker,

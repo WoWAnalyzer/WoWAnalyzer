@@ -3,6 +3,7 @@ import { captureException } from 'common/errorLogger';
 import fetchWcl, { fetchEvents } from 'common/fetchWclApi';
 import { AnyEvent, DeathEvent } from 'parser/core/Events';
 import { WCLDungeonPull, WCLFight } from 'parser/core/Fight';
+import { loadBattleResCasts } from './useEvents/loadBattleResCasts';
 import { PlayerInfo } from 'parser/core/Player';
 import Report from 'parser/core/Report';
 import { useEffect, useState } from 'react';
@@ -131,6 +132,9 @@ const useEvents = ({
           setPulls((pulls) => [...pulls, range]);
           setCurrentTime(range.target.end_time);
           events = events.concat(range.events);
+        }
+        if (!cancelled) {
+          events = await loadBattleResCasts(report.code, fight, events);
         }
 
         if (!cancelled) {
