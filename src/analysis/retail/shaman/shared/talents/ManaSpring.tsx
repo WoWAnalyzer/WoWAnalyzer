@@ -114,8 +114,7 @@ class ManaSpring extends Analyzer {
                 {Object.values(this.regenPerTarget).map((p) => {
                   return (
                     <li key={p.target.player.id}>
-                      <SpecIcon icon={p.target.player.icon} /> {p.target.name}:{' '}
-                      {formatNumber(p.amount)}
+                      <SpecIcon spec={p.target.spec} /> {p.target.name}: {formatNumber(p.amount)}
                     </li>
                   );
                 })}
