@@ -6,8 +6,6 @@ import { explanationAndDataSubsection } from 'interface/guide/components/Explana
 import { RoundedPanel } from 'interface/guide/components/GuideDivs';
 import Analyzer, { Options, SELECTED_PLAYER } from 'parser/core/Analyzer';
 import Events, { HealEvent, CastEvent, RemoveBuffEvent } from 'parser/core/Events';
-import { ThresholdStyle } from 'parser/core/ParseResults';
-import Combatants from 'parser/shared/modules/Combatants';
 import CastEfficiencyBar from 'parser/ui/CastEfficiencyBar';
 import { GapHighlight } from 'parser/ui/CooldownBar';
 import Statistic from 'parser/ui/Statistic';
@@ -19,12 +17,12 @@ import { BoxRowEntry } from 'interface/guide/components/PerformanceBoxRow';
 import { didMoteExpire } from '../../../normalizers/EventLinkNormalizer';
 import { QualitativePerformance } from 'parser/ui/QualitativePerformance';
 import CastSummaryAndBreakdown from 'interface/guide/components/CastSummaryAndBreakdown';
-import {
-  SURGING_TOTEM_BUFFER_MS,
-  HEALING_RAIN_TARGETS,
-  WHIRLING_ELEMENTS_MOTES,
-} from '../../../constants';
+import { HEALING_RAIN_TARGETS, WHIRLING_ELEMENTS_MOTES } from '../../../constants';
+import HealingRainLocation, { HealingRainTick } from '../../core/HealingRainLocation';
+import { Trans } from '@lingui/react/macro';
+import { isMythicPlus } from 'common/isMythicPlus';
 
+const DUNGEON_GROUP_SIZE = 5;
 interface HealingRainTickInfo {
   timestamp: number;
   hits: number;
@@ -37,18 +35,25 @@ interface SurgingTotemCast {
   WhirlingWater: number;
 }
 
-class SurgingTotem extends Analyzer {
-  static dependencies = {
-    combatants: Combatants,
-  };
+/**
+ * Pets only count if they actually got healed, as Rain prioritizes injured pets over non-injured players.
+ * Fully overhealing a pet guarantees that there are not enough players in the Healing Rain.
+ */
+function isUsefulHit(event: HealEvent) {
+  return !(event.overheal && event.amount === 0);
+}
 
-  protected combatants!: Combatants;
+function hitsOf(tick: HealingRainTick) {
+  return tick.events.length + tick.petEvents.filter(isUsefulHit).length;
+}
 
-  healingRainTicks: HealingRainTickInfo[] = [];
+class SurgingTotem extends Analyzer.withDependencies({
+  healingRainLocation: HealingRainLocation,
+}) {
+  protected healingRainLocation!: HealingRainLocation;
+
   maxTargets = HEALING_RAIN_TARGETS;
-  totalMaxTargets = 0;
-  casts = 0;
-  totalHealingDone = 0;
+  isDungeon = false;
 
   //SurgingTotemCasts: Cast[] = [];
   SurgingTotemCasts: SurgingTotemCast[] = [];
@@ -74,11 +79,11 @@ class SurgingTotem extends Analyzer {
     if (!this.active) {
       return;
     }
-
-    this.addEventListener(
-      Events.heal.by(SELECTED_PLAYER).spell(SPELLS.HEALING_RAIN_HEAL),
-      this.onHealingRainHeal,
-    );
+    this.isDungeon = isMythicPlus(this.owner.fight);
+    // In dungeons the group size caps the targets, outside of them only talents matter
+    this.maxTargets = this.isDungeon
+      ? Math.min(HEALING_RAIN_TARGETS, DUNGEON_GROUP_SIZE)
+      : HEALING_RAIN_TARGETS;
     this.addEventListener(Events.cast.by(SELECTED_PLAYER), this._onCast);
     this.addEventListener(
       Events.removebuff.by(SELECTED_PLAYER).spell(WHIRLING_ELEMENTS_MOTES),
@@ -90,48 +95,29 @@ class SurgingTotem extends Analyzer {
   _onFightEnd() {
     this._rateCasts(this.SurgingTotemCasts);
   }
-  get averageMaxTargets() {
-    return this.totalMaxTargets / this.casts;
+  /** Ticks of Surging Totem's rain. Tier set rains are left out. */
+  get totemRainTicks(): HealingRainTick[] {
+    return this.healingRainLocation.rains
+      .filter((rain) => rain.kind === 'totem')
+      .flatMap((rain) => rain.ticks);
+  }
+
+  get healingRainTicks(): HealingRainTickInfo[] {
+    return this.totemRainTicks
+      .map((tick) => ({ timestamp: tick.timestamp, hits: Math.min(this.maxTargets, hitsOf(tick)) }))
+      .filter((tick) => tick.hits > 0);
+  }
+
+  get totalHealingDone() {
+    return this.totemRainTicks
+      .flatMap((tick) => [...tick.events, ...tick.petEvents])
+      .reduce((total, event) => total + event.amount + (event.absorbed || 0), 0);
   }
 
   get averageHitsPerTick() {
-    const totalHits = this.healingRainTicks.reduce((total, tick) => total + tick.hits, 0);
-    return totalHits / this.healingRainTicks.length;
-  }
-
-  get suggestionThreshold() {
-    return {
-      actual: this.averageHitsPerTick,
-      isLessThan: {
-        minor: 4,
-        average: 3,
-        major: 2,
-      },
-      style: ThresholdStyle.NUMBER,
-    };
-  }
-
-  onHealingRainHeal(event: HealEvent) {
-    // Filter out pets, but only if it fully overhealed as Rain will prioritize injured pets over non-injured players
-    // fully overhealing guarantees that there are not enough players in the healing rain
-    const combatant = this.combatants.getEntity(event);
-    if (!combatant && event.overheal && event.amount === 0) {
-      return;
-    }
-
-    const healingRainTick = this.healingRainTicks.find(
-      (tick) => event.timestamp - SURGING_TOTEM_BUFFER_MS <= tick.timestamp,
-    );
-    if (!healingRainTick) {
-      this.healingRainTicks.push({
-        timestamp: event.timestamp,
-        hits: 1,
-      });
-    } else {
-      // dirty fix for partial ticks happening at the same time as a real tick
-      healingRainTick.hits = Math.min(this.maxTargets, healingRainTick.hits + 1);
-    }
-    this.totalHealingDone += event.amount;
+    const ticks = this.healingRainTicks;
+    const totalHits = ticks.reduce((total, tick) => total + tick.hits, 0);
+    return totalHits / ticks.length;
   }
 
   _onCast(event: CastEvent) {
@@ -144,12 +130,6 @@ class SurgingTotem extends Analyzer {
         WhirlingEarth: 0,
         WhirlingWater: 0,
       });
-    }
-
-    if (spellId === SPELLS.HEALING_RAIN_TOTEMIC.id) {
-      this.totalMaxTargets += HEALING_RAIN_TARGETS;
-      this.casts += 1;
-      this.maxTargets = HEALING_RAIN_TARGETS;
     }
   }
 
@@ -226,7 +206,6 @@ class SurgingTotem extends Analyzer {
       </>
     );
 
-    // TODO add cast breakdown
     const data = (
       <div>
         <RoundedPanel>
@@ -263,19 +242,31 @@ class SurgingTotem extends Analyzer {
 
     return (
       <Statistic
-        position={STATISTIC_ORDER.OPTIONAL()}
+        position={STATISTIC_ORDER.CORE(1)}
         category={STATISTIC_CATEGORY.HERO_TALENTS}
         size="flexible"
         tooltip={
           <>
-            <SpellLink spell={SPELLS.SURGING_TOTEM} iconStyle={{ height: '1.25em' }} /> The average
-            number of targets healed by Surging Totem out of the maximum amount of{' '}
-            {HEALING_RAIN_TARGETS} targets.
+            <p>
+              <Trans id="shaman.restoration.surgingTotem.averageTargets.tooltip">
+                <SpellLink spell={SPELLS.SURGING_TOTEM} iconStyle={{ height: '1.25em' }} /> The
+                average number of targets healed by Surging Totem out of the maximum amount of{' '}
+                {this.maxTargets} targets.
+              </Trans>
+            </p>
+            {this.isDungeon && (
+              <p>
+                <Trans id="shaman.restoration.surgingTotem.averageTargets.tooltip.dungeon">
+                  In Mythic+ the maximum is capped at {DUNGEON_GROUP_SIZE} targets, since your group
+                  only has {DUNGEON_GROUP_SIZE} players and healing pets is not counted as useful.
+                </Trans>
+              </p>
+            )}
           </>
         }
       >
         <BoringSpellValueText spell={SPELLS.SURGING_TOTEM}>
-          {this.averageHitsPerTick.toFixed(2)}
+          {this.averageHitsPerTick.toFixed(2)} <small>/ {this.maxTargets} targets per tick</small>
         </BoringSpellValueText>
       </Statistic>
     );

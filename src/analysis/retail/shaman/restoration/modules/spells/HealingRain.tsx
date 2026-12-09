@@ -4,10 +4,8 @@ import TALENTS, { TALENTS_SHAMAN } from 'common/TALENTS/shaman';
 import { SpellLink } from 'interface';
 import { explanationAndDataSubsection } from 'interface/guide/components/ExplanationRow';
 import { RoundedPanel } from 'interface/guide/components/GuideDivs';
-import Analyzer, { Options, SELECTED_PLAYER } from 'parser/core/Analyzer';
-import Events, { CastEvent, HealEvent } from 'parser/core/Events';
-import { ThresholdStyle } from 'parser/core/ParseResults';
-import Combatants from 'parser/shared/modules/Combatants';
+import Analyzer, { Options } from 'parser/core/Analyzer';
+import { HealEvent } from 'parser/core/Events';
 import CastEfficiencyBar from 'parser/ui/CastEfficiencyBar';
 import { GapHighlight } from 'parser/ui/CooldownBar';
 import Statistic from 'parser/ui/Statistic';
@@ -16,26 +14,35 @@ import STATISTIC_ORDER from 'parser/ui/STATISTIC_ORDER';
 import { GUIDE_CORE_EXPLANATION_PERCENT } from '../../Guide';
 import { HEALING_RAIN_TARGETS } from '../../constants';
 import BoringSpellValueText from 'parser/ui/BoringSpellValueText';
+import { Trans } from '@lingui/react/macro';
+import { isMythicPlus } from 'common/isMythicPlus';
+import HealingRainLocation, { HealingRainTick } from '../core/HealingRainLocation';
 
-// 50 was too low, 100 was too high
-// had no issues with 85ms
-const BUFFER_MS = 85;
+const DUNGEON_GROUP_SIZE = 5;
 interface HealingRainTickInfo {
   timestamp: number;
   hits: number;
 }
 
-class HealingRain extends Analyzer {
-  static dependencies = {
-    combatants: Combatants,
-  };
+/**
+ * Pets only count if they actually got healed, as Rain prioritizes injured pets over non-injured players.
+ * Fully overhealing a pet guarantees that there are not enough (injured) players in the Healing Rain.
+ */
+function isUsefulHit(event: HealEvent) {
+  return !(event.overheal && event.amount === 0);
+}
 
-  protected combatants!: Combatants;
+function hitsOf(tick: HealingRainTick) {
+  return tick.events.length + tick.petEvents.filter(isUsefulHit).length;
+}
 
-  healingRainTicks: HealingRainTickInfo[] = [];
+class HealingRain extends Analyzer.withDependencies({
+  healingRainLocation: HealingRainLocation,
+}) {
+  protected healingRainLocation!: HealingRainLocation;
+
   maxTargets = HEALING_RAIN_TARGETS;
-  totalMaxTargets = 0;
-  casts = 0;
+  isDungeon = false;
 
   constructor(options: Options) {
     super(options);
@@ -45,64 +52,26 @@ class HealingRain extends Analyzer {
     if (!this.active) {
       return;
     }
-
-    this.addEventListener(
-      Events.heal.by(SELECTED_PLAYER).spell(SPELLS.HEALING_RAIN_HEAL),
-      this.onHealingRainHeal,
-    );
-    this.addEventListener(
-      Events.cast.by(SELECTED_PLAYER).spell(TALENTS_SHAMAN.HEALING_RAIN_TALENT),
-      this.onHealingRainCast,
-    );
+    this.isDungeon = isMythicPlus(this.owner.fight);
+    // In dungeons the group size caps the targets, outside of them only talents matter
+    this.maxTargets = this.isDungeon
+      ? Math.min(HEALING_RAIN_TARGETS, DUNGEON_GROUP_SIZE)
+      : HEALING_RAIN_TARGETS;
   }
 
-  get averageMaxTargets() {
-    return this.totalMaxTargets / this.casts;
+  // Ticks of your own Healing Rain casts. Tier set rains are left out.
+  get healingRainTicks(): HealingRainTickInfo[] {
+    return this.healingRainLocation.rains
+      .filter((rain) => rain.kind === 'cast')
+      .flatMap((rain) => rain.ticks)
+      .map((tick) => ({ timestamp: tick.timestamp, hits: Math.min(this.maxTargets, hitsOf(tick)) }))
+      .filter((tick) => tick.hits > 0);
   }
 
   get averageHitsPerTick() {
-    const totalHits = this.healingRainTicks.reduce((total, tick) => total + tick.hits, 0);
-    return totalHits / this.healingRainTicks.length;
-  }
-
-  get suggestionThreshold() {
-    return {
-      actual: this.averageHitsPerTick,
-      isLessThan: {
-        minor: 4,
-        average: 3,
-        major: 2,
-      },
-      style: ThresholdStyle.NUMBER,
-    };
-  }
-
-  onHealingRainHeal(event: HealEvent) {
-    // Filter out pets, but only if it fully overhealed as Rain will prioritize injured pets over non-injured players
-    // fully overhealing guarantees that there are not enough players in the healing rain
-    const combatant = this.combatants.getEntity(event);
-    if (!combatant && event.overheal && event.amount === 0) {
-      return;
-    }
-
-    const healingRainTick = this.healingRainTicks.find(
-      (tick) => event.timestamp - BUFFER_MS <= tick.timestamp,
-    );
-    if (!healingRainTick) {
-      this.healingRainTicks.push({
-        timestamp: event.timestamp,
-        hits: 1,
-      });
-    } else {
-      // dirty fix for partial ticks happening at the same time as a real tick
-      healingRainTick.hits = Math.min(this.maxTargets, healingRainTick.hits + 1);
-    }
-  }
-
-  onHealingRainCast(event: CastEvent) {
-    this.totalMaxTargets += HEALING_RAIN_TARGETS;
-    this.casts += 1;
-    this.maxTargets = HEALING_RAIN_TARGETS;
+    const ticks = this.healingRainTicks;
+    const totalHits = ticks.reduce((total, tick) => total + tick.hits, 0);
+    return totalHits / ticks.length;
   }
 
   /** Guide subsection describing the proper usage of Healing Rain */
@@ -155,19 +124,31 @@ class HealingRain extends Analyzer {
 
     return (
       <Statistic
-        position={STATISTIC_ORDER.OPTIONAL()}
+        position={STATISTIC_ORDER.CORE(24)}
         category={STATISTIC_CATEGORY.TALENTS}
         size="flexible"
         tooltip={
           <>
-            <SpellLink spell={SPELLS.HEALING_RAIN_HEAL} iconStyle={{ height: '1.25em' }} /> The
-            average number of targets healed by Healing Rain out of the maximum amount of{' '}
-            {HEALING_RAIN_TARGETS} targets.
+            <p>
+              <Trans id="shaman.restoration.healingRain.averageTargets.tooltip">
+                <SpellLink spell={SPELLS.HEALING_RAIN_HEAL} iconStyle={{ height: '1.25em' }} /> The
+                average number of targets healed per Healing Rain tick out of the maximum amount of{' '}
+                {this.maxTargets} targets.
+              </Trans>
+            </p>
+            {this.isDungeon && (
+              <p>
+                <Trans id="shaman.restoration.healingRain.averageTargets.tooltip.dungeon">
+                  In Mythic+ the maximum is capped at {DUNGEON_GROUP_SIZE} targets, since your group
+                  only has {DUNGEON_GROUP_SIZE} players and healing pets is not counted as useful.
+                </Trans>
+              </p>
+            )}
           </>
         }
       >
         <BoringSpellValueText spell={SPELLS.HEALING_RAIN_HEAL}>
-          {this.averageHitsPerTick.toFixed(2)}
+          {this.averageHitsPerTick.toFixed(2)} <small>/ {this.maxTargets} targets per tick</small>
         </BoringSpellValueText>
       </Statistic>
     );
