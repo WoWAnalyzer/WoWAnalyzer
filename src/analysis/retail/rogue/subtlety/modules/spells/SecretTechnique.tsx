@@ -1,24 +1,21 @@
 import Analyzer, { Options, SELECTED_PLAYER } from 'parser/core/Analyzer';
-import Events, { ApplyBuffEvent, CastEvent } from 'parser/core/Events';
+import Events, { CastEvent } from 'parser/core/Events';
 import SPELLS from 'common/SPELLS/rogue';
 import { QualitativePerformance } from 'parser/ui/QualitativePerformance';
 import SpellLink from 'interface/SpellLink';
 import { HideGoodCastsSpellUsageSubSection } from 'parser/core/SpellUsage/HideGoodCastsSpellUsageSubSection';
-import { logSpellUseEvent } from 'parser/core/SpellUsage/SpellUsageSubSection';
 import { formatPercentage } from 'common/format';
 import { createSpellUse } from 'parser/core/MajorCooldowns/MajorCooldown';
 import { SpellUse } from 'parser/core/SpellUsage/core';
 import TALENTS from 'common/TALENTS/rogue';
 import { getHeroTree, hasAncientArts3, HeroTree } from '../../constants';
-import { FINISHER_SPELL_IDS, SECRET_TECHNIQUE_PAIRING_BUFFER_MS } from './ShadowDance';
+import { FINISHER_SPELL_IDS } from './ShadowDance';
 
 export default class SecretTechnique extends Analyzer {
   private cooldownUses: SpellUse[] = [];
   private ancientArtsTalented = hasAncientArts3(this.selectedCombatant);
   /** How many finishers have been cast since the current Shadow Dance started. */
   private finishersThisDance = 0;
-  /** When the last Secret Technique was cast, to catch one macroed with Shadow Dance. */
-  private lastSecretTechniqueTimestamp = -Infinity;
 
   constructor(options: Options) {
     super(options);
@@ -35,7 +32,10 @@ export default class SecretTechnique extends Analyzer {
       <p>
         Your biggest hits should never go out without <SpellLink spell={SPELLS.ANCIENT_ARTS_BUFF} />
         . That means all <SpellLink spell={SPELLS.SECRET_TECHNIQUE} /> and all supercharged combo
-        points.
+        points. Ancient Arts rank 4 is linked to the damage gain from Ancient Arts rank 1,
+        amplifying the damage of your finisher by 50%. We seek to increase the damage of our
+        supercharged combo points, which are the first two finishers in Dance, by stacking them with
+        the <SpellLink spell={SPELLS.ANCIENT_ARTS_BUFF} /> buff.
       </p>
     );
 
@@ -60,7 +60,6 @@ export default class SecretTechnique extends Analyzer {
         explanation={explanation}
         uses={this.cooldownUses}
         castBreakdownSmallText={<> - Red is a bad cast.</>}
-        onPerformanceBoxClick={logSpellUseEvent}
         abovePerformanceDetails={
           <div style={{ marginBottom: 10 }}>
             <p>
@@ -75,10 +74,12 @@ export default class SecretTechnique extends Analyzer {
       />
     );
   }
-  private onDanceStart(event: ApplyBuffEvent) {
-    const macroedSecretTechnique =
-      event.timestamp - this.lastSecretTechniqueTimestamp <= SECRET_TECHNIQUE_PAIRING_BUFFER_MS;
-    this.finishersThisDance = macroedSecretTechnique ? 1 : 0;
+
+  // Shadow Dance must be logged before Secret Technique for it to count as inside the Dance.
+  // Checked against logs: there is no margin. When macroed together, a Secret Technique logged
+  // first does not count as inside the Dance, even in the same millisecond.
+  private onDanceStart() {
+    this.finishersThisDance = 0;
   }
 
   private onCast(event: CastEvent) {
@@ -88,9 +89,6 @@ export default class SecretTechnique extends Analyzer {
     }
 
     const isSecretTechnique = spellId === SPELLS.SECRET_TECHNIQUE.id;
-    if (isSecretTechnique) {
-      this.lastSecretTechniqueTimestamp = event.timestamp;
-    }
 
     const inDance = this.selectedCombatant.hasBuff(SPELLS.SHADOW_DANCE_BUFF.id, event.timestamp);
     if (inDance) {

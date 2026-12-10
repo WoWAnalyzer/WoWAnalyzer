@@ -3139,8 +3139,6 @@ export const Lassitude: Contributor = {
     },
   ],
   links: {
-    'Subtlety Rogue Guide': 'https://www.youtube.com/watch?v=BYx_8f0XcLs',
-    'Assassination Rogue Guide': 'https://www.youtube.com/watch?v=Vl3wRNQThtQ',
     YouTube: 'https://www.youtube.com/@LassitudeSZLA',
     Twitter: 'https://x.com/LassitudeSZLA',
   },
