@@ -30,6 +30,7 @@ import ShurikenStormNormalizer from './normalizers/ShurikenStormNormalizer';
 import Guide from './Guide';
 import Shadowstrike from './modules/spells/Shadowstrike';
 import Backstab from './modules/spells/Backstab';
+import SecretTechnique from './modules/spells/SecretTechnique';
 import Eviscerate from './modules/spells/Eviscerate';
 import EnergyGraph from 'analysis/retail/rogue/shared/EnergyGraph';
 import BuilderUse from './modules/core/BuilderUse';
@@ -71,6 +72,7 @@ class CombatLogParser extends CoreCombatLogParser {
     //Spells
     shadowstrike: Shadowstrike,
     backstab: Backstab,
+    secretTechnique: SecretTechnique,
     eviscerate: Eviscerate,
     shadowDance: ShadowDance,
     shadowBlades: ShadowBlades,

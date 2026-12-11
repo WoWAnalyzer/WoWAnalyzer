@@ -38,10 +38,11 @@ export const SECRET_TECHNIQUE_PAIRING_BUFFER_MS = 250;
 export const ANCIENT_ARTS_PAIRING_WINDOW_MS = 1000;
 
 /** The finishers that can be spent inside a Shadow Dance window. */
-const FINISHER_SPELL_IDS: number[] = [
+export const FINISHER_SPELL_IDS: number[] = [
   SPELLS.EVISCERATE.id,
   SPELLS.BLACK_POWDER.id,
   SPELLS.SECRET_TECHNIQUE.id,
+  SPELLS.COUP_DE_GRACE_CAST.id,
 ];
 
 export default class ShadowDance extends Analyzer.withDependencies({
