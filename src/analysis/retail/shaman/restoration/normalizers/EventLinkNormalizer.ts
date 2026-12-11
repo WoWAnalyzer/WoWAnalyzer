@@ -11,8 +11,7 @@ import {
   RefreshBuffEvent,
   RemoveBuffEvent,
 } from 'parser/core/Events';
-
-import { EVENT_LINKS, CAST_BUFFER_MS, SPELL_DURATIONS } from '../constants';
+import { EVENT_LINKS, CAST_BUFFER_MS } from '../constants';
 import SPELLS from 'common/SPELLS/shaman';
 import TALENTS from 'common/TALENTS/shaman';
 
@@ -63,67 +62,6 @@ const primalTideCoreEventLink: EventLink = {
   },
 };
 
-const healingRainEventLink: EventLink = {
-  //healing rain heal < > cast linking
-  linkRelation: EVENT_LINKS.healingRainEventLinkHeal,
-  linkingEventId: [SPELLS.HEALING_RAIN_HEAL.id],
-  linkingEventType: EventType.Heal,
-  reverseLinkRelation: EVENT_LINKS.healingRainEventLinkCast,
-  referencedEventId: [TALENTS.HEALING_RAIN_TALENT.id],
-  referencedEventType: EventType.Cast,
-  backwardBufferMs: SPELL_DURATIONS.HEALING_RAIN_DURATION,
-  forwardBufferMs: CAST_BUFFER_MS,
-  anyTarget: true,
-  isActive(c) {
-    return c.hasTalent(TALENTS.HEALING_RAIN_TALENT);
-  },
-  additionalCondition(linkingEvent, referencedEvent) {
-    return (linkingEvent as HealEvent).sourceID === (referencedEvent as CastEvent).sourceID;
-  },
-};
-
-const healingRainTargetCounter: EventLink = {
-  //group healing rain ticks together for targets hit analysis
-  linkRelation: EVENT_LINKS.healingRainTargetCounter,
-  linkingEventId: [SPELLS.HEALING_RAIN_HEAL.id],
-  linkingEventType: EventType.Heal,
-  referencedEventId: [SPELLS.HEALING_RAIN_HEAL.id],
-  referencedEventType: EventType.Heal,
-  backwardBufferMs: CAST_BUFFER_MS,
-  forwardBufferMs: CAST_BUFFER_MS,
-  anyTarget: true,
-  isActive(c) {
-    return c.hasTalent(TALENTS.HEALING_RAIN_TALENT);
-  },
-  additionalCondition(linkingEvent, referencedEvent) {
-    return (
-      (linkingEvent as HealEvent).sourceID === (referencedEvent as HealEvent).sourceID &&
-      (linkingEvent as HealEvent).targetID !== (referencedEvent as HealEvent).targetID
-    );
-  },
-};
-
-const overflowingShoresEventLink: EventLink = {
-  //Overflowing Shores initial HEAL link to Healing Rain CAST
-  linkRelation: EVENT_LINKS.overflowingShoresHeal,
-  linkingEventId: [SPELLS.OVERFLOWING_SHORES_HEAL.id],
-  linkingEventType: EventType.Heal,
-  reverseLinkRelation: EVENT_LINKS.overflowingShoresOrigin,
-  referencedEventId: [TALENTS.HEALING_RAIN_TALENT.id],
-  referencedEventType: EventType.Cast,
-  backwardBufferMs: CAST_BUFFER_MS,
-  forwardBufferMs: CAST_BUFFER_MS,
-  anyTarget: true,
-  isActive(c) {
-    return (
-      c.hasTalent(TALENTS.HEALING_RAIN_TALENT) && c.hasTalent(TALENTS.OVERFLOWING_SHORES_TALENT)
-    );
-  },
-  additionalCondition(linkingEvent, referencedEvent) {
-    return (linkingEvent as HealEvent).sourceID === (referencedEvent as CastEvent).sourceID;
-  },
-};
-
 const downpourEventLink: EventLink = {
   // Downpour CAST < > HEAL LINK
   linkRelation: EVENT_LINKS.downpourHeal,
@@ -137,6 +75,30 @@ const downpourEventLink: EventLink = {
   anyTarget: true,
   isActive(c) {
     return c.hasTalent(TALENTS.DOWNPOUR_TALENT);
+  },
+  additionalCondition(linkingEvent, referencedEvent) {
+    return (linkingEvent as HealEvent).sourceID === (referencedEvent as CastEvent).sourceID;
+  },
+};
+
+const tidewatersEventLink: EventLink = {
+  // Tidewaters HEAL < > the Healing Rain or Surging Totem CAST that triggered it.
+  // Tier set Healing Rains trigger Tidewaters too but have no cast, so their heals stay unlinked.
+  linkRelation: EVENT_LINKS.tidewatersCast,
+  linkingEventId: [SPELLS.TIDEWATERS_HEAL.id],
+  linkingEventType: EventType.Heal,
+  reverseLinkRelation: EVENT_LINKS.tidewatersHeal,
+  referencedEventId: [
+    TALENTS.HEALING_RAIN_TALENT.id,
+    SPELLS.SURGING_TOTEM.id,
+    SPELLS.HEALING_RAIN_TOTEMIC.id,
+  ],
+  referencedEventType: EventType.Cast,
+  backwardBufferMs: CAST_BUFFER_MS,
+  forwardBufferMs: CAST_BUFFER_MS,
+  anyTarget: true,
+  isActive(c) {
+    return c.hasTalent(TALENTS.TIDEWATERS_TALENT);
   },
   additionalCondition(linkingEvent, referencedEvent) {
     return (linkingEvent as HealEvent).sourceID === (referencedEvent as CastEvent).sourceID;
@@ -265,18 +227,6 @@ export function isFromPrimalTideCore(event: ApplyBuffEvent | HealEvent): boolean
   return HasRelatedEvent(event, EVENT_LINKS.primalTideCoreRiptideProc);
 }
 
-export function getHealingRainEvents(event: CastEvent) {
-  return GetRelatedEvents<HealEvent>(event, EVENT_LINKS.healingRainEventLinkHeal);
-}
-
-export function getHealingRainHealEventsForTick(event: HealEvent) {
-  return [event].concat(GetRelatedEvents(event, EVENT_LINKS.healingRainTargetCounter));
-}
-
-export function getOverflowingShoresEvents(event: CastEvent) {
-  return GetRelatedEvents<HealEvent>(event, EVENT_LINKS.overflowingShoresOrigin);
-}
-
 export function getDownPourEvents(event: CastEvent | HealEvent) {
   switch (event.type) {
     case EventType.Cast: {
@@ -286,6 +236,10 @@ export function getDownPourEvents(event: CastEvent | HealEvent) {
       return GetRelatedEvent(event, EVENT_LINKS.downpourHeal);
     }
   }
+}
+
+export function getTidewatersCast(event: HealEvent) {
+  return GetRelatedEvent<CastEvent>(event, EVENT_LINKS.tidewatersCast);
 }
 
 export function wasRiptideConsumed(event: CastEvent | RemoveBuffEvent): boolean {
@@ -325,10 +279,8 @@ class EventLinkNormalizer extends BaseEventLinkNormalizer {
     super(options, [
       riptideEventLink,
       primalTideCoreEventLink,
-      healingRainEventLink,
-      healingRainTargetCounter,
-      overflowingShoresEventLink,
       downpourEventLink,
+      tidewatersEventLink,
       whirlingAirEventLink,
       whirlingEarthEventLink,
       whirlingWaterEventLink,
