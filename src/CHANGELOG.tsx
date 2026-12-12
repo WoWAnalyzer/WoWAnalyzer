@@ -48,6 +48,7 @@ import SpellLink from 'interface/SpellLink';
 
 // prettier-ignore
 export default [
+  change(date(2026, 12, 11), <><p>Liquid Luster now counts as a combat potion in the potion usage check.</p></>, Lassitude),
   change(date(2026, 12, 8), <><p>Updated multiple translation files to match their English counterparts.</p></>, Naltarunir),
   change(date(2026, 12, 4), <><p>Fixed an error that prevented the spec-icons from being displayed in the PlayerBreakdown and the LowHealthHealing (triage) module.</p></>, Naltarunir),
   change(date(2026, 12, 1), <><p>Added calculation support for <ItemLink id={ITEMS.EMERGENCY_SOUL_LINK_R1.id} /> (rank 1) and <ItemLink id={ITEMS.EMERGENCY_SOUL_LINK_R2.id} /> (rank 2).</p></>, Naltarunir),
@@ -227,5 +228,4 @@ export default [
   change(date(2024, 8, 13), 'Add patch 11.0.2.', Topple),
   change(date(2024, 8, 10), <>Implement buffAndNextCastChannelSpec for channeling normalizer</>, Vollmer),
   change(date(2024, 8, 9), <>Fix the haste bonus of <SpellLink spell={SPELLS.BERSERKING.id} /> in Classic Cataclysm.</>, emallson),
-  change(date(2026, 12, 11), <><p>Liquid Luster now counts as a combat potion in the potion usage check.</p></>, Lassitude),
 ];
