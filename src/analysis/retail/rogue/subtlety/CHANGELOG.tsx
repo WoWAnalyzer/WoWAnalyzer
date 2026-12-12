@@ -5,6 +5,9 @@ import TALENTS from 'common/TALENTS/rogue';
 import { SpellLink } from 'interface';
 
 export default [
+  change(date(2026, 12, 11), <>Trickster: Shadow Dance cooldown alignment now checks whether Secret Technique was cast in the Dance; the second Dance in Shadow Blades is exempt.</>, Lassitude),
+  change(date(2026, 12, 11), <>Trickster: removed the combo points on entry check for Shadow Dance.</>, Lassitude),
+  change(date(2026, 12, 11), <>Shadow Blades now counts a Shadow Dance cast just before it toward its two Dances.</>, Lassitude),
   change(date(2026, 12, 5), <>Added <SpellLink spell={TALENTS.ANCIENT_ARTS_3_SUBTLETY_TALENT} /> check for Secret Technique and supercharged finishers (Trickster).</>, Lassitude),
   change(date(2026, 8, 23), <>Updating Shadow Dance analysis for Deathstalker and Trickster 12.1</>, Earosselot),
   change(date(2026, 8, 23), <>Added support for Deathstalker 12.1</>, Earosselot),
@@ -12,8 +15,5 @@ export default [
   change(date(2026, 3, 23), <>Fix Shadow Blades Module</>, Earosselot),
   change(date(2026, 3, 23), <>Adding Shadow Dance Module</>, Earosselot),
   change(date(2026, 3, 20), <>Enable Sublety for midnight</>, Earosselot),
-  change(date(2026, 12, 11), <>Trickster: Shadow Dance cooldown alignment now checks whether Secret Technique was cast in the Dance; the second Dance in Shadow Blades is exempt.</>, Lassitude),
-  change(date(2026, 12, 11), <>Trickster: removed the combo points on entry check for Shadow Dance.</>, Lassitude),
-  change(date(2026, 12, 11), <>Shadow Blades now counts a Shadow Dance cast just before it toward its two Dances.</>, Lassitude),
   ...SHARED_CHANGELOG,
 ];
