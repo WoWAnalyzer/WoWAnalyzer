@@ -63,6 +63,7 @@ const EVENT_LINKS = createEventLinks(
         type: EventType.Cast,
         id: SPELLS.SHADOW_DANCE.id,
         forwardBuffer: 21000,
+        backwardBuffer: 1500,
         condition: (linkingEvent, referencedEvent) => {
           const debuffEnd = GetRelatedEvent(linkingEvent, EventType.RemoveBuff);
           return debuffEnd ? referencedEvent.timestamp < debuffEnd.timestamp : false;

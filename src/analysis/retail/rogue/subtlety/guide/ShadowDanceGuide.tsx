@@ -241,11 +241,20 @@ class ShadowDanceGuide extends Analyzer.withDependencies({
     ].filter((check) => check !== null);
   }
 
-  /** Shadow Dance wants either Secret Technique ready to pair with, or Shadow Blades running. */
+  /** Whether Secret Technique was cast inside this Shadow Dance window. */
+  private castSecretTechnique(dance: ShadowDanceData): boolean {
+    return dance.casts.some((cast) => cast.spellId === SPELLS.SECRET_TECHNIQUE.id);
+  }
+
+  /**
+   * Every Trickster Shadow Dance should contain a Secret Technique, except the second Dance inside
+   * Shadow Blades. Judged from what was cast rather than a simulated cooldown, because Secret
+   * Technique's cooldown varies with gear procs.
+   */
   private evaluateCooldownAlignment(dance: ShadowDanceData): DanceCheck {
     const label = 'Cooldown alignment';
 
-    if (this.shadowDance.isSecretTechniqueUsable(dance)) {
+    if (this.castSecretTechnique(dance)) {
       return {
         label,
         performance: QualitativePerformance.Perfect,
@@ -253,18 +262,18 @@ class ShadowDanceGuide extends Analyzer.withDependencies({
       };
     }
 
-    if (dance.shadowBladesActive) {
+    if (dance.shadowBladesActive && dance.danceIndexInShadowBlades === 2) {
       return {
         label,
         performance: QualitativePerformance.Perfect,
-        detail: 'used during Shadow Blades.',
+        detail: 'second Shadow Dance in Shadow Blades, no Secret Technique expected.',
       };
     }
 
     return {
       label,
       performance: QualitativePerformance.Fail,
-      detail: 'neither Shadow Blades was active nor Secret Technique was available.',
+      detail: 'no Secret Technique in this Shadow Dance.',
     };
   }
 
@@ -274,7 +283,7 @@ class ShadowDanceGuide extends Analyzer.withDependencies({
    */
   private evaluateEntryEnergy(dance: ShadowDanceData): DanceCheck | null {
     const label = 'Energy on entry';
-    const secretTechniqueUsable = this.shadowDance.isSecretTechniqueUsable(dance);
+    const secretTechniqueUsable = this.castSecretTechnique(dance);
     const { spell, cost } = secretTechniqueUsable
       ? { spell: 'Secret Technique', cost: SECRET_TECHNIQUE_ENERGY_COST }
       : { spell: 'Eviscerate', cost: EVISCERATE_ENERGY_COST };
