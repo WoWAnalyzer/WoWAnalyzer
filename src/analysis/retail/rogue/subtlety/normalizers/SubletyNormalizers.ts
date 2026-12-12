@@ -63,6 +63,10 @@ const EVENT_LINKS = createEventLinks(
         type: EventType.Cast,
         id: SPELLS.SHADOW_DANCE.id,
         forwardBuffer: 21000,
+        // Casting Blades a bit late because of human error is fine,
+        // macro'ing it would lead to more issues than solve,
+        // so adding a buffer for human error.
+        backwardBuffer: 1500,
         condition: (linkingEvent, referencedEvent) => {
           const debuffEnd = GetRelatedEvent(linkingEvent, EventType.RemoveBuff);
           return debuffEnd ? referencedEvent.timestamp < debuffEnd.timestamp : false;
