@@ -40,13 +40,15 @@ import {
   Texleretour,
   Baloop,
   Katorri,
-  Naltarunir
+  Naltarunir,
+  Lassitude,
 } from 'CONTRIBUTORS';
 import { ItemLink } from 'interface';
 import SpellLink from 'interface/SpellLink';
 
 // prettier-ignore
 export default [
+  change(date(2026, 12, 11), <><p>Liquid Luster now counts as a combat potion in the potion usage check.</p></>, Lassitude),
   change(date(2026, 12, 8), <><p>Updated multiple translation files to match their English counterparts.</p></>, Naltarunir),
   change(date(2026, 12, 4), <><p>Fixed an error that prevented the spec-icons from being displayed in the PlayerBreakdown and the LowHealthHealing (triage) module.</p></>, Naltarunir),
   change(date(2026, 12, 1), <><p>Added calculation support for <ItemLink id={ITEMS.EMERGENCY_SOUL_LINK_R1.id} /> (rank 1) and <ItemLink id={ITEMS.EMERGENCY_SOUL_LINK_R2.id} /> (rank 2).</p></>, Naltarunir),
