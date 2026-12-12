@@ -20,7 +20,7 @@ import DamageDone from 'parser/shared/modules/throughput/DamageDone';
 import InformationIcon from 'interface/icons/Information';
 import { combineQualitativePerformances } from 'common/combineQualitativePerformances';
 import { PerformanceMark } from 'interface/guide';
-import { getMaxComboPoints, HeroTree } from '../constants';
+import { HeroTree } from '../constants';
 
 /** One graded aspect of a Shadow Dance window, rendered as its own row in the cast details. */
 interface DanceCheck {
@@ -237,7 +237,6 @@ class ShadowDanceGuide extends Analyzer.withDependencies({
     return [
       this.evaluateCooldownAlignment(dance),
       this.evaluateEntryEnergy(dance),
-      this.evaluateEntryComboPoints(dance),
       this.evaluateAbilityCount(dance),
     ].filter((check) => check !== null);
   }
@@ -301,26 +300,6 @@ class ShadowDanceGuide extends Analyzer.withDependencies({
     };
   }
 
-  /** Trickster wants to enter at maximum combo points, which Deeper Stratagem raises. */
-  private evaluateEntryComboPoints(dance: ShadowDanceData): DanceCheck {
-    const label = 'Combo points on entry';
-    const max = getMaxComboPoints(this.selectedCombatant);
-
-    if (dance.comboPointsAtCast >= max) {
-      return {
-        label,
-        performance: QualitativePerformance.Perfect,
-        detail: `entered at ${max}.`,
-      };
-    }
-
-    return {
-      label,
-      performance: QualitativePerformance.Fail,
-      detail: `entered with ${dance.comboPointsAtCast} of ${max}.`,
-    };
-  }
-
   get guideSubsection(): JSX.Element {
     const shadowDance = <SpellLink spell={SPELLS.SHADOW_DANCE} />;
     const secretTechniques = <SpellLink spell={SPELLS.SECRET_TECHNIQUE} />;
@@ -335,7 +314,6 @@ class ShadowDanceGuide extends Analyzer.withDependencies({
         </p>
         In order to maximize damage you want to:
         <ul>
-          {this.isTrickster && <li>Enter with maximum combo points.</li>}
           <li>
             Align it with {secretTechniques}, except on the second use during {shadowBlades}.
           </li>
