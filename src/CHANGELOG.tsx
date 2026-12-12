@@ -40,7 +40,8 @@ import {
   Texleretour,
   Baloop,
   Katorri,
-  Naltarunir
+  Naltarunir,
+  Lassitude,
 } from 'CONTRIBUTORS';
 import { ItemLink } from 'interface';
 import SpellLink from 'interface/SpellLink';
@@ -226,4 +227,5 @@ export default [
   change(date(2024, 8, 13), 'Add patch 11.0.2.', Topple),
   change(date(2024, 8, 10), <>Implement buffAndNextCastChannelSpec for channeling normalizer</>, Vollmer),
   change(date(2024, 8, 9), <>Fix the haste bonus of <SpellLink spell={SPELLS.BERSERKING.id} /> in Classic Cataclysm.</>, emallson),
+  change(date(2026, 12, 11), <><p>Liquid Luster now counts as a combat potion in the potion usage check.</p></>, Lassitude),
 ];
