@@ -3124,3 +3124,22 @@ export const jcthenerd: Contributor = {
   nickname: 'jcthenerd',
   github: 'jcthenerd',
 };
+
+export const Lassitude: Contributor = {
+  nickname: 'Lassitude',
+  github: 'lassitudeszla',
+  discord: 'lassitude',
+  twitter: '@LassitudeSZLA',
+  avatar: avatar('lassitude-avatar.png'),
+  mains: [
+    {
+      name: 'Lassitude',
+      spec: SPECS.SUBTLETY_ROGUE,
+      link: 'https://www.warcraftlogs.com/character/id/103594716',
+    },
+  ],
+  links: {
+    YouTube: 'https://www.youtube.com/@LassitudeSZLA',
+    Twitter: 'https://x.com/LassitudeSZLA',
+  },
+};

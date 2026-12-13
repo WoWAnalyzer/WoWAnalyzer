@@ -67,6 +67,7 @@ function CoreRotationSection({ modules, info }: GuideProps<typeof CombatLogParse
       </p>
       <HideExplanationsToggle id="hide-explanations-rotation" />
       {modules.shadowDanceGuide.guideSubsection}
+      {modules.secretTechnique.active && modules.secretTechnique.guideSubsection}
       {modules.shadowBlades.guideSubsection}
     </Section>
   );
