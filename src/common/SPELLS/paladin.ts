@@ -649,6 +649,18 @@ const spells = {
     name: 'Unrelenting Edict',
     icon: 'spell_holy_summonlightwell',
   },
+  // MID2 4pc Ret Buff - Divine Storm / Hammer of Light
+  DIVINE_ARBITER_DIVINE_STORM_BUFF: {
+    id: 1306161,
+    name: 'Divine Arbiter',
+    icon: 'spell_holy_eyeforaneye',
+  },
+  // MID2 4pc Ret Buff - Final Verdict
+  DIVINE_ARBITER_FINAL_VERDICT_BUFF: {
+    id: 1306162,
+    name: 'Divine Arbiter',
+    icon: 'spell_holy_eyeforaneye',
+  },
   // Shared:
   CONSECRATION_CAST: {
     id: 26573,

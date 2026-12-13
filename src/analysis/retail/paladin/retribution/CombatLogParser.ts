@@ -1,7 +1,6 @@
 import {
   DivinePurpose,
   HammerOfWrath,
-  HolyPowerDetails,
   HolyPowerPerMinute,
   HolyPowerTracker,
   Judgment,
@@ -29,6 +28,9 @@ import ExecutionSentence from './modules/talents/ExecutionSentence';
 import Lightbearer from '../shared/Lightbearer';
 import InstrumentOfRetribution from './modules/core/InstrumentOfRetribution';
 import ArtOfWar from './modules/talents/ArtOfWar';
+import DivineStormNormalizer from 'analysis/retail/paladin/retribution/normalizers/DivineStormNormalizer';
+import SpenderUsage from 'analysis/retail/paladin/retribution/modules/core/SpenderUsage';
+import RetributionHolyPowerDetails from 'analysis/retail/paladin/retribution/modules/core/RetributionHolyPowerDetails';
 
 class CombatLogParser extends CoreCombatLogParser {
   static guide = Guide;
@@ -38,9 +40,11 @@ class CombatLogParser extends CoreCombatLogParser {
     builderUse: BuilderUse,
 
     instrumentOfRetribution: InstrumentOfRetribution,
+    spenderUsage: SpenderUsage,
 
     // Normalizers
     wakeOfAshesNormalizer: WakeOfAshesNormalizer,
+    divineStormNormalizer: DivineStormNormalizer,
 
     // Features
     abilities: Abilities,
@@ -65,7 +69,7 @@ class CombatLogParser extends CoreCombatLogParser {
 
     // HolyPower
     holyPowerTracker: HolyPowerTracker,
-    holyPowerDetails: HolyPowerDetails,
+    holyPowerDetails: RetributionHolyPowerDetails,
     holyPowerPerMinute: HolyPowerPerMinute,
 
     // Items
