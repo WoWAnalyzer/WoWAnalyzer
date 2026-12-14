@@ -1221,6 +1221,11 @@ const spells = {
     name: 'Short Circuit',
     icon: 'spell_nature_unrelentingstorm',
   },
+  MIDNIGHT_S2_CONDENSATION: {
+    id: 1300642,
+    name: 'Condensation',
+    icon: 'ability_shaman_fortifyingwaters',
+  },
 } satisfies Record<string, Spell>;
 
 export default spells;

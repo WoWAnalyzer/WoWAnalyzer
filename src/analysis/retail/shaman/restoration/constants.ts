@@ -10,13 +10,10 @@ export enum EVENT_LINKS {
   primalTideCoreRiptideOrigin = 'primalTideCoreRiptideOrigin',
   primalTideCoreRiptideProc = 'primalTideCoreRiptideProc',
 
-  healingRainEventLinkHeal = 'healingRainEventLinkHeal',
-  healingRainEventLinkCast = 'healingRainEventLinkCast',
-  healingRainTargetCounter = 'healingRainTargetCounter',
-  overflowingShoresHeal = 'overflowingShoresHeal',
-  overflowingShoresOrigin = 'overflowingShoresOrigin',
   downpourHeal = 'downpourHeal',
   downpourCast = 'downpourCast',
+  tidewatersCast = 'tidewatersCast',
+  tidewatersHeal = 'tidewatersHeal',
 
   splitstreamHeal = 'splitstreamHeal',
 
@@ -109,8 +106,20 @@ export const DOWNPOUR_TARGETS = 5;
 export const CHAIN_HEAL_TARGETS = 4; //1 OG Target + 3 Jumps
 export const ANCESTRAL_REACH_TARGET = 1;
 export const FLOW_OF_THE_TIDES_TARGET = 1;
-export const OVERFLOWING_SHORES_RANGE_INCREASE = 400;
 export const ANCENDANCE_TARGET = 3;
+
+// Healing Rain radius, in 1/100 yd to match combat log coordinates
+export const HEALING_RAIN_BASE_RADIUS = 1100; // 11 yd
+export const OVERFLOWING_SHORES_RADIUS_INCREASE = 200; // +2 yd, flat
+// Midnight Season 2 2-set: Healing Wave and Chain Heal can create a Healing Rain for 8 sec
+export const TIER_HEALING_RAIN_DURATION = 8000;
+// Healing Rain ticks every 2 sec, reduced by haste
+export const HEALING_RAIN_TICK_INTERVAL = 2000;
+/**
+ * Healing that needs both the tier set and a talent (e.g. Deluge on a heal inside a tier set Healing Rain) is split
+ * evenly between the two, which is their Shapley value. Each module shows its own share, so nothing is counted twice.
+ */
+export const TIER_SET_SYNERGY_SHARE = 0.5;
 
 // Fake haste
 export const fakeHaste = {
@@ -225,6 +234,7 @@ export const RESTORATION_COLORS = {
   STORMSTREAM_TOTEM: '#fbff00ff',
   RIPTIDE: '#a3dbce',
   HEALING_RAIN: '#21a2d5',
+  HEALING_RAIN_TIER_SET: '#a89afc',
   OVERFLOWING_SHORES: '#0376a3',
   UNLEASH_LIFE: '#1ba691',
   DOWNPOUR: '#3b6760',

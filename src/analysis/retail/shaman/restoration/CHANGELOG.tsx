@@ -6,6 +6,17 @@ import { SpellLink } from 'interface';
 
 // prettier-ignore
 export default [
+    change(date(2026, 12, 9), <>
+    <p>Added a statistic for the Midnight Season 2 tier set: the healing from its <SpellLink spell={TALENTS.HEALING_RAIN_TALENT} /> procs, the <SpellLink spell={SPELLS.MIDNIGHT_S2_CONDENSATION} /> shields from the 4-piece, and how many rains it created. Healing that needs both the tier set and a talent is split evenly between them: <SpellLink spell={TALENTS.TIDEWATERS_TALENT} />, <SpellLink spell={TALENTS.DELUGE_TALENT} /> and <SpellLink spell={TALENTS.DOWNPOUR_TALENT} /> show their half, the tier set shows the other half, along with its share of <SpellLink spell={TALENTS.OVERFLOWING_SHORES_TALENT} /> and <SpellLink spell={TALENTS.ACID_RAIN_TALENT} />.</p>
+    <p>The area of <SpellLink spell={TALENTS.HEALING_RAIN_TALENT} /> and <SpellLink spell={SPELLS.SURGING_TOTEM} /> now accounts for <SpellLink spell={TALENTS.OVERFLOWING_SHORES_TALENT} />.</p>
+    <p><SpellLink spell={TALENTS.HEALING_RAIN_TALENT} /> and <SpellLink spell={SPELLS.SURGING_TOTEM} /> now show the average targets per tick out of the maximum, which is 5 in Mythic+. Tier set rains are left out.</p>
+    <p><SpellLink spell={TALENTS.TIDEWATERS_TALENT} /> now shows up in the statistics, works for Totemic, Farseer and respects S2 tier set rains. It no longer overcounts its targets per trigger.</p>
+    <p><SpellLink spell={TALENTS.DELUGE_TALENT} /> now counts every <SpellLink spell={TALENTS.HEALING_RAIN_TALENT} />, including <SpellLink spell={SPELLS.SURGING_TOTEM} /> and S2 tier set rains. It no longer counts pets. Two charts show its bonus healing by source and by spell.</p>
+    <p><SpellLink spell={TALENTS.DOWNPOUR_TALENT} /> now shows the targets per rain, up to 5 at each rain. Fixed its wasted procs for Totemic from drifting into a negative in rare cases.</p>
+    <p><SpellLink spell={TALENTS.OVERSURGE_TALENT} /> now only counts the rain of <SpellLink spell={SPELLS.SURGING_TOTEM} /> while <SpellLink spell={TALENTS.ASCENDANCE_RESTORATION_TALENT} /> or <SpellLink spell={TALENTS.HEALING_TIDE_TOTEM_TALENT} /> is active, and no longer shows <SpellLink spell={TALENTS.ACID_RAIN_TALENT} /> damage. <SpellLink spell={TALENTS.PULSE_CAPACITOR_TALENT} /> also only counts the rain of <SpellLink spell={SPELLS.SURGING_TOTEM} />.</p>
+    <p>With the tier set equiped, the tooltips of <SpellLink spell={TALENTS.TIDEWATERS_TALENT} /> and <SpellLink spell={TALENTS.DOWNPOUR_TALENT} /> break the healing down by source.</p>
+    <p>Version bump to 12.1.7</p>
+  </>, Naltarunir),
   change(date(2026, 12, 5), <><p>Fixed an error that prevented the spec-icons from being displayed in the <SpellLink spell={TALENTS.CHAIN_HEAL_TALENT} /> module dropdown.</p><p>Improved the tracking quality of the <SpellLink spell={TALENTS.CHAIN_HEAL_TALENT} /> module. It now accounts for the target limitation in dungeons and provides tooltip feedback based on talent choice.</p></>, Naltarunir),
   change(date(2026, 12, 4), <><p>Fixed an error that prevented the spec-icons from being displayed in the <SpellLink spell={TALENTS.MANA_SPRING_TALENT} /> module tooltip.</p></>, Naltarunir),
   change(date(2026, 11, 12), <><p>Updated the module for <SpellLink spell={TALENTS.ANCESTRAL_VIGOR_TALENT} /> to no longer show outdated information regarding the HP increase previously provided by <SpellLink spell={TALENTS.DOWNPOUR_TALENT} />.</p></>, Naltarunir),

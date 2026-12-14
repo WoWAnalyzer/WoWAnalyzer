@@ -46,6 +46,7 @@ import WhiteWater from './modules/talents/WhiteWater';
 import TidalWaves from './modules/features/TidalWaves';
 import TherazanesResilience from './modules/talents/TherazanesResilience';
 import ReactiveWarding from './modules/talents/ReactiveWarding';
+import Tidewaters from './modules/talents/Tidewaters';
 // Hero talents
 import SurgingTotem from './modules/talents/totemic/SurgingTotem';
 import LivelyTotems from './modules/talents/totemic/LivelyTotems';
@@ -62,6 +63,7 @@ import OfferingFromBeyond from './modules/talents/farseer/OfferingFromBeyond';
 import EarthenCommunion from './modules/talents/farseer/EarthenCommunion';
 // Spells
 // Tiers
+import S2TierSet from './modules/midnight/S2TierSet';
 // Normalizers
 import EarthShieldNormalizer from './normalizers/EarthShieldNormalizer';
 import WaterShieldNormalizer from './normalizers/WaterShieldNormalizer';
@@ -136,6 +138,7 @@ class CombatLogParser extends CoreCombatLogParser {
     tidalWaves: TidalWaves,
     therazanesResilience: TherazanesResilience,
     reactiveWarding: ReactiveWarding,
+    tidewaters: Tidewaters,
 
     // Hero talents
     surgingTotem: SurgingTotem,
@@ -189,6 +192,7 @@ class CombatLogParser extends CoreCombatLogParser {
     earthlivingAttributor: EarthlivingAttributor,
 
     // Tiers
+    s2TierSet: S2TierSet,
 
     // Items
   };
