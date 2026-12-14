@@ -116,7 +116,10 @@ export default class ShadowDance extends Analyzer.withDependencies({
       this.dancesInCurrentShadowBlades += 1;
     }
 
-    const pairedSecretTechnique = this.getPairedSecretTechnique(event.timestamp);
+    // Trickster: a Secret Technique logged before Shadow Dance does not count as inside it, even
+    // in the same millisecond (checked against logs), so only Deathstalker pairs one cast early.
+    const pairedSecretTechnique =
+      this.heroTree === HeroTree.Trickster ? null : this.getPairedSecretTechnique(event.timestamp);
     // Consumed: it belongs to this window and must not be attributed to the next one too.
     this.lastSecretTechnique = null;
 
