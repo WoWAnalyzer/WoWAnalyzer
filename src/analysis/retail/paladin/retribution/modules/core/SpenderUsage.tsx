@@ -42,13 +42,15 @@ class SpenderUsage extends Analyzer {
   private wingsEndTimestamp = 0;
 
   // Trackers for Good vs. Bad Casts of Divine Storm
-  goodDivineStorm = 0;
-  badDivineStorm = 0;
+  goodDivineStormCount = 0;
+  badDivineStormCount = 0;
   // Reasons a Divine Storm cast was rated as bad
-  badDivineStorm_SingleTarget = 0;
-  badDivineStorm_ZeroHits = 0;
-  badDivineStorm_HammerOfLightAvail = 0;
-  badDivineStorm_FinalVerdict4pBuff = 0;
+  badDivineStormReasons = {
+    singleTarget: 0,
+    zeroHits: 0,
+    hammerOfLightAvailable: 0,
+    finalVerdict4pBuff: 0,
+  };
 
   // TODO: Future fields for Final Verdict casts
   goodFinalVerdict = 0;
@@ -151,117 +153,102 @@ class SpenderUsage extends Analyzer {
 
   // Logic for Determinng if the player could have cast Hammer of Light instead and if that was the right decision
   private shouldCastHammerOfLight(event: CastEvent): boolean {
-    // TODO: Add logic for determining if target or available targets will all die soon.
     if (!this.isTemplar) {
       return false;
     }
-    // Guides generally recommend not waiting to cast a Hammer of Light after Wake of Ashes, I think this can probably be optimized further as I believe
-    // it is to avoid wasting Divine Arbiter buff stacks. But going with guide logic for now.
-    if (event.timestamp <= this.hammerOfLightWindowEnd) {
-      // In Wake of Ashes HoL window, does player have holy power or a divine purpose proc
-      if (
-        (this.holyPowerTracker.getResource(event)?.amount ?? 0) >= 3 ||
-        this.selectedCombatant.hasBuff(SPELLS.DIVINE_PURPOSE_BUFF_RET.id, event.timestamp, 100)
-      ) {
+    return this.isWakeOfAshesHoLAvailable(event) || this.shouldCastLightsDeliveranceHoL(event);
+  }
+
+  private isWakeOfAshesHoLAvailable(event: CastEvent): boolean {
+    // Guides generally recommend not holding onto the Hammer of Light cast after
+    // a Wake of Ashes cast, so we are following this logic. If it is availabe post
+    // Wake of Ashes, it should be cast when possible.
+    if (event.timestamp > this.hammerOfLightWindowEnd) {
+      return false;
+    }
+
+    const holyPower = this.holyPowerTracker.getResource(event)?.amount ?? 0;
+    const hasDivinePurpose = this.selectedCombatant.hasBuff(
+      SPELLS.DIVINE_PURPOSE_BUFF_RET.id,
+      event.timestamp,
+      100,
+    );
+    return holyPower >= 3 || hasDivinePurpose;
+  }
+
+  private shouldCastLightsDeliveranceHoL(event: CastEvent): boolean {
+    const lightsDeliveranceBuff = this.selectedCombatant.getBuff(
+      SPELLS.LIGHTS_DELIVERANCE_FREE_CAST_BUFF.id,
+      event.timestamp,
+      100,
+    );
+    if (!lightsDeliveranceBuff) {
+      return false;
+    }
+    // Figure out how much time is left on the current Lights Deliverance proc
+    const lastAppliedLD =
+      lightsDeliveranceBuff.refreshHistory.at(-1) ?? lightsDeliveranceBuff.start;
+    const lightsDeliveranceDurationLeft =
+      lastAppliedLD + WAKE_OF_ASHES_HOL_WINDOW_MS - event.timestamp;
+
+    // 1. Lights Deliverance is about to expire.
+    if (lightsDeliveranceDurationLeft <= LIGHTS_DELIVERANCE_LOW_TIME_LEFT_MS) {
+      return true;
+    }
+
+    // 2. Execution Sentence is up and ending soon
+    const executionSentenceRemainingMs = this.getExecutionSentenceRemainingMs(event.timestamp);
+    if (executionSentenceRemainingMs !== null && executionSentenceRemainingMs <= 3000) {
+      return true;
+    }
+
+    const hasUndisputedRulingBuff = this.selectedCombatant.hasBuff(
+      SPELLS.UNDISPUTED_RULING_BUFF.id,
+      event.timestamp,
+      100,
+    );
+
+    // 3. Avenging Wrath is currently active
+    // - If wings is about to expire cast Hammer of Light
+    // - If wings is not about to expire AND no Undisputed Ruling buff is up, cast Hammer of Light
+    if (this.getAvengingWrathBuff(event.timestamp)) {
+      const avengingWrathRemainingMs = this.wingsEndTimestamp - event.timestamp;
+      if (avengingWrathRemainingMs <= 3000) {
         return true;
-      } else {
-        return false;
       }
+      return !hasUndisputedRulingBuff;
     }
-    // Free cast via consuming the Divine Arbiter stacks
-    // This version of the buff should be casts in the following conditions according to current guides
-    // 1. Avenging Wrather and Executioner's Sentence is up and either will soon expire
-    // 2. Undisputed Ruling Buff not present and Avenging Wraht will not be up in the next 5-seconds
-    // 3. Proc will expire soon
-    // Below logic currently has a few assumptions to make things simpler.
-    // - Player didn't cast Execution Sentence outside of a Avenging Wrath Buff
-    if (
-      this.selectedCombatant.hasBuff(
-        SPELLS.LIGHTS_DELIVERANCE_FREE_CAST_BUFF.id,
-        event.timestamp,
-        100,
-      )
-    ) {
-      const lightsDeliveranceBuff = this.selectedCombatant.getBuff(
-        SPELLS.LIGHTS_DELIVERANCE_FREE_CAST_BUFF.id,
+
+    const wingsCooldownRemaining = this.spellUsable.cooldownRemaining(
+      this.wingsCooldownSpellId,
+      event.timestamp,
+    );
+
+    // 4. Avenging Wrath is not up
+    // For Radiant Glory we can't "hold" for wings, so send Hammer of Light if -
+    // - Undisputed Ruling Buff is missing
+    // OR
+    // - Wake of Ashes is about to come off cooldown which would override the proc
+    if (this.hasRadiantGlory) {
+      return (
+        !hasUndisputedRulingBuff || wingsCooldownRemaining <= LIGHTS_DELIVERANCE_LOW_TIME_LEFT_MS
       );
-      // Figure out how much time is left on the current Lights Deliverance proc
-      if (lightsDeliveranceBuff) {
-        const lastAppliedLD =
-          lightsDeliveranceBuff.refreshHistory.at(-1) ?? lightsDeliveranceBuff.start;
-        const lightsDeliveranceDurationLeft =
-          lastAppliedLD + WAKE_OF_ASHES_HOL_WINDOW_MS - event.timestamp;
-        // Should cast it regardless if the Light's Deliverance buff is about to expire.
-        if (lightsDeliveranceDurationLeft < LIGHTS_DELIVERANCE_LOW_TIME_LEFT_MS) {
-          return true;
-        } else {
-          // If the player has enough time left to cast Hammer of Light via Light's Deliverance we enter the next step of logic.
-          const executionSentenceRemainingMs = this.getExecutionSentenceRemainingMs(
-            event.timestamp,
-          );
-          const isExecutionSentenceEndindSoon =
-            executionSentenceRemainingMs !== null && executionSentenceRemainingMs <= 3000;
-          // Should cast if Execution Sentence is about to expire in the next 3-seconds
-          if (isExecutionSentenceEndindSoon) {
-            return true;
-          }
-          // Should cast if Avenging Wrath buff is present, but ending soon.
-          const avengingWrathBuff = this.getAvengingWrathBuff(event.timestamp);
-          const avengingWrathCooldownRemaining = this.spellUsable.cooldownRemaining(
-            this.wingsCooldownSpellId,
-            event.timestamp,
-          );
-          const undisputed_ruling_buff = this.selectedCombatant.getBuff(
-            SPELLS.UNDISPUTED_RULING_BUFF.id,
-          );
-          // Avenging Wrath is present via either Radiant Glory or normal wings
-          if (avengingWrathBuff) {
-            const wingsRemainingMs = this.wingsEndTimestamp - event.timestamp;
-            if (wingsRemainingMs <= 3000) {
-              return true;
-            } else if (undisputed_ruling_buff) {
-              return false;
-            }
-          } else {
-            if (this.hasRadiantGlory) {
-              if (undisputed_ruling_buff) {
-                // Send HoL based on remaining cooldown on Wake of Ashes
-                const wakeOfAshesCooldownRemaining = this.spellUsable.cooldownRemaining(
-                  TALENTS_PALADIN.WAKE_OF_ASHES_TALENT.id,
-                  event.timestamp,
-                );
-                // 5-second grace period between HoL and next Wake of Ashes
-                if (wakeOfAshesCooldownRemaining <= 5000) {
-                  return true;
-                } else {
-                  return false;
-                }
-              } else {
-                return true;
-              }
-            } else {
-              if (undisputed_ruling_buff) {
-                return false;
-              } else if (avengingWrathCooldownRemaining >= lightsDeliveranceDurationLeft + 1000) {
-                // Avenging Wrath not up soon, use HoL
-                return true;
-              } else {
-                // Save for upcoming Avenging Wrath CD
-                return false;
-              }
-            }
-          }
-        }
-      }
     }
-    return false;
+
+    // With normal Avenging Wrath talented, spend if Wings is not up in the next 5 seconds
+    if (wingsCooldownRemaining <= 5000) {
+      return false;
+    }
+
+    // Hammer of Light if Undisputed Ruling buff is missing.
+    return !hasUndisputedRulingBuff;
   }
 
   onDivineStormCast(event: CastEvent) {
     const targetsHit = getDivineStormHitCount(event);
     if (this.shouldCastHammerOfLight(event)) {
-      this.badDivineStorm_HammerOfLightAvail++;
-      this.badDivineStorm++;
+      this.badDivineStormReasons.hammerOfLightAvailable++;
+      this.badDivineStormCount++;
       addInefficientCastReason(
         event,
         'Cast Divine Storm when player should have cast Hammer of Light.',
@@ -276,8 +263,8 @@ class SpenderUsage extends Analyzer {
         )
       ) {
         // Bad Cast due to Midnight S2 Tier 4p Final Verdict Divine Arbiter Buf
-        this.badDivineStorm_FinalVerdict4pBuff++;
-        this.badDivineStorm++;
+        this.badDivineStormReasons.finalVerdict4pBuff++;
+        this.badDivineStormCount++;
         addInefficientCastReason(
           event,
           'Cast Divine Storm when Midnight S2 4P buff was active for Final Verdict',
@@ -291,23 +278,29 @@ class SpenderUsage extends Analyzer {
         )
       ) {
         // Hit at least 2 targets OR 1+ targets with Midnight S2 4p Divine Storm Buff
-        this.goodDivineStorm++;
+        this.goodDivineStormCount++;
       } else {
         // Divine Storm cast with no tier buff and only hit 1 target
-        this.badDivineStorm_SingleTarget++;
-        this.badDivineStorm++;
+        this.badDivineStormReasons.singleTarget++;
+        this.badDivineStormCount++;
         addInefficientCastReason(event, 'Cast Divine Storm in single target without buff.');
       }
     } else {
       // Divine Storm that hit Zero targets
-      this.badDivineStorm_ZeroHits++;
-      this.badDivineStorm++;
+      this.badDivineStormReasons.zeroHits++;
+      this.badDivineStormCount++;
       addInefficientCastReason(event, 'Cast Divine Storm and hit zero targets.');
     }
   }
 
   onWakeOfAshesCast(event: CastEvent) {
     this.hammerOfLightWindowEnd = event.timestamp + WAKE_OF_ASHES_HOL_WINDOW_MS;
+    if (this.hasRadiantGlory) {
+      this.wingsEndTimestamp = Math.max(
+        this.wingsEndTimestamp,
+        event.timestamp + this.avengingWrathDuration,
+      );
+    }
   }
 
   onHammerOfLightCast(event: CastEvent) {

@@ -23,8 +23,8 @@ class RetributionHolyPowerDetails extends SharedHolyPowerDetails {
       return null;
     }
 
-    const goodCasts = this.spenderUsage.goodDivineStorm;
-    const badCasts = this.spenderUsage.badDivineStorm;
+    const goodCasts = this.spenderUsage.goodDivineStormCount;
+    const badCasts = this.spenderUsage.badDivineStormCount;
     const totalCasts = goodCasts + badCasts;
     if (totalCasts === 0) {
       return null;
@@ -35,15 +35,19 @@ class RetributionHolyPowerDetails extends SharedHolyPowerDetails {
     const badTooltip = (
       <ul>
         {this.spenderUsage.isTemplar && (
-          <li>Hammer of Light available: {this.spenderUsage.badDivineStorm_HammerOfLightAvail}</li>
-        )}
-        <li>Zero targets hit: {this.spenderUsage.badDivineStorm_ZeroHits}</li>
-        {this.spenderUsage.hasMid2FourPiece && (
           <li>
-            Final Verdict 4pc buff active: {this.spenderUsage.badDivineStorm_FinalVerdict4pBuff}
+            Hammer of Light available:{' '}
+            {this.spenderUsage.badDivineStormReasons.hammerOfLightAvailable}
           </li>
         )}
-        <li>Single target without buff: {this.spenderUsage.badDivineStorm_SingleTarget}</li>
+        <li>Zero targets hit: {this.spenderUsage.badDivineStormReasons.zeroHits}</li>
+        {this.spenderUsage.hasMid2FourPiece && (
+          <li>
+            Final Verdict Midnight S2 4pc buff active:{' '}
+            {this.spenderUsage.badDivineStormReasons.finalVerdict4pBuff}
+          </li>
+        )}
+        <li>Single target buffs: {this.spenderUsage.badDivineStormReasons.singleTarget}</li>
       </ul>
     );
 
