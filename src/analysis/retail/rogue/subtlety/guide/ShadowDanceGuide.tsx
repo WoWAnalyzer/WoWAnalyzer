@@ -44,6 +44,12 @@ const BREAKDOWN_PANEL_STYLE: CSSProperties = {
 
 const EVISCERATE_ENERGY_COST = 35;
 const SECRET_TECHNIQUE_ENERGY_COST = 30;
+const GCD_MS = 1000;
+/**
+ * The last 0.4 s of a Dance doesn't count towards the GCDs that fit: a GCD started that late isn't
+ * realistic, and it also covers Coup de Grace's longer 1.2 s GCD.
+ */
+const GCD_MARGIN_MS = 400;
 
 class ShadowDanceGuide extends Analyzer.withDependencies({
   damageDone: DamageDone,
@@ -201,7 +207,7 @@ class ShadowDanceGuide extends Analyzer.withDependencies({
    */
   private evaluateAbilityCount(dance: ShadowDanceData): DanceCheck {
     const label = 'GCDs used';
-    const maxAbilities = Math.ceil(dance.duration / 1000);
+    const maxAbilities = Math.ceil((dance.duration - GCD_MARGIN_MS) / GCD_MS);
     const abilitiesUsed = dance.numberAbilitiesUsed || 0;
 
     if (abilitiesUsed >= maxAbilities) {
@@ -363,9 +369,13 @@ class ShadowDanceGuide extends Analyzer.withDependencies({
 
     const activeTimeDuringShadowDanceTooltip = <>Average active time during {shadowDance} casts.</>;
 
+    // Downtime Dances (no finishers) are listed below the grid instead of being graded.
+    const gradedDances = this.shadowDance.gradedDances;
+    const downtimeDances = this.shadowDance.downtimeDances;
+
     // Get cast sequences for each Shadow Dance window
     const danceSequenceEvents: CastSequenceEntry<ShadowDanceData>[] =
-      this.shadowDance.danceData.map((dance) => {
+      this.shadowDance.gradedDances.map((dance) => {
         const castEvents = this.eventHistory
           .getEvents([EventType.Cast], {
             searchBackwards: false,
@@ -422,7 +432,7 @@ class ShadowDanceGuide extends Analyzer.withDependencies({
         };
       });
 
-    const perCastData: PerCastData[] = this.shadowDance.danceData.map((dance, index) => {
+    const perCastData: PerCastData[] = gradedDances.map((dance, index) => {
       const evaluation = this.evaluateShadowDanceUsage(dance);
       const sequenceEntry = danceSequenceEvents[index];
       return {
@@ -488,6 +498,20 @@ class ShadowDanceGuide extends Analyzer.withDependencies({
           ]}
         />
         <CastDetail title="Shadow Dance Details" casts={perCastData} />
+        {downtimeDances.length > 0 && (
+          <div>
+            <p>
+              <strong>Downtime Dances (not graded):</strong>{' '}
+              {downtimeDances.map((dance) => this.owner.formatTimestamp(dance.applied)).join(', ')}
+            </p>
+            <p>
+              <small>
+                {shadowDance} with no finishers cast in it, like a travel Dance between packs to
+                bank supercharged combo points.
+              </small>
+            </p>
+          </div>
+        )}
       </GuideSection>
     );
   }

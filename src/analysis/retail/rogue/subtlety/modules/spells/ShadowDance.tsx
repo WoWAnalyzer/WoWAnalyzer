@@ -3,9 +3,8 @@ import Events, {
   DamageEvent,
   ApplyBuffEvent,
   CastEvent,
-  GetRelatedEvent,
-  GetRelatedEvents,
-  EventType,
+  RefreshBuffEvent,
+  RemoveBuffEvent,
 } from 'parser/core/Events';
 import SPELLS from 'common/SPELLS/rogue';
 import TALENTS from 'common/TALENTS/rogue';
@@ -45,6 +44,37 @@ export const FINISHER_SPELL_IDS: number[] = [
   SPELLS.COUP_DE_GRACE_CAST.id,
 ];
 
+/** The damage that counts towards a Shadow Dance window's total. */
+const DANCE_DAMAGE_SPELL_IDS: number[] = [
+  // Builders
+  SPELLS.SHADOWSTRIKE.id,
+  SPELLS.SHURIKEN_STORM.id,
+  // Big Finishers
+  SPELLS.SECRET_TECHNIQUE.id,
+  SPELLS.SECRET_TECHNIQUE_DAMAGE.id,
+  SPELLS.COUP_DE_GRACE_DAMAGE.id,
+  // Black Powder
+  SPELLS.BLACK_POWDER.id,
+  SPELLS.BLACK_POWDER_SHADOW.id,
+  SPELLS.BLACK_POWDER_ANCIENT_ARTS_DAMAGE.id,
+  // Eviscerate
+  SPELLS.EVISCERATE.id,
+  SPELLS.EVISCERATE_SHADOWED_FINISHERS_DAMAGE.id,
+  SPELLS.EVISCERATE_ANCIENT_ARTS_DAMAGE.id,
+  SPELLS.EVISCERATE_COUP_DE_GRACE_DAMAGE.id,
+  SPELLS.EVISCERATE_COUP_DE_GRACE_2_DAMAGE.id,
+  SPELLS.EVISCERATE_COUP_DE_GRACE_3_DAMAGE.id,
+  SPELLS.EVISCERATE_COUP_DE_GRACE_4_DAMAGE.id,
+  SPELLS.EVISCERATE_COUP_DE_GRACE_5_DAMAGE.id,
+  SPELLS.EVISCERATE_COUP_DE_GRACE_6_DAMAGE.id,
+  1, // Melee damage
+  // Passives
+  SPELLS.LASHE_MACABRE_DAMAGE.id,
+  SPELLS.SHADOW_BLADES_DAMAGE.id,
+  SPELLS.UNSEEN_BLADE_DAMAGE.id,
+  SPELLS.NIMBLE_FURY_DAMAGE.id,
+];
+
 export default class ShadowDance extends Analyzer.withDependencies({
   abilityTracker: AbilityTracker,
   alwaysBeCasting: AlwaysBeCasting,
@@ -65,6 +95,12 @@ export default class ShadowDance extends Analyzer.withDependencies({
 
   danceData: ShadowDanceData[] = [];
 
+  /** The window currently running, or null between Dances. */
+  private openDance: ShadowDanceData | null = null;
+
+  /** When the player first dealt damage this fight; Dances that end before it are pre-pull. */
+  private firstDamageTimestamp: number | null = null;
+
   /** How many Shadow Dances have been cast so far inside the current Shadow Blades window. */
   private dancesInCurrentShadowBlades = 0;
 
@@ -75,8 +111,19 @@ export default class ShadowDance extends Analyzer.withDependencies({
     super(options);
     this.addEventListener(
       Events.applybuff.by(SELECTED_PLAYER).spell(SPELLS.SHADOW_DANCE_BUFF),
-      this.onApplyBuff,
+      this.onDanceStart,
     );
+    // Pressing Dance again a moment before the previous one runs out refreshes the buff instead of
+    // applying it, but it is still a new Dance.
+    this.addEventListener(
+      Events.refreshbuff.by(SELECTED_PLAYER).spell(SPELLS.SHADOW_DANCE_BUFF),
+      this.onDanceStart,
+    );
+    this.addEventListener(
+      Events.removebuff.by(SELECTED_PLAYER).spell(SPELLS.SHADOW_DANCE_BUFF),
+      this.onDanceEnd,
+    );
+    this.addEventListener(Events.damage.by(SELECTED_PLAYER), this.onDamage);
     this.addEventListener(
       Events.applybuff.by(SELECTED_PLAYER).spell(TALENTS.SHADOW_BLADES_TALENT),
       this.onShadowBladesApplied,
@@ -105,9 +152,9 @@ export default class ShadowDance extends Analyzer.withDependencies({
     }
   }
 
-  private onApplyBuff(event: ApplyBuffEvent) {
-    const damageEvents = this.getDamageEvents(event);
-    const removed = this.getRemoveTimestamp(event);
+  private onDanceStart(event: ApplyBuffEvent | RefreshBuffEvent) {
+    // On a refresh the previous Dance was still up, so it ends where this one starts.
+    this.closeOpenDance(event.timestamp);
     const shadowBladesActive =
       this.hasShadowBlades &&
       this.selectedCombatant.hasBuff(TALENTS.SHADOW_BLADES_TALENT.id, event.timestamp);
@@ -123,12 +170,14 @@ export default class ShadowDance extends Analyzer.withDependencies({
     // Consumed: it belongs to this window and must not be attributed to the next one too.
     this.lastSecretTechnique = null;
 
-    this.danceData.push({
+    const dance: ShadowDanceData = {
       applied: event.timestamp,
-      removed: removed,
-      damage: damageEvents,
-      totalDamage: this.calculateTotalDamage(damageEvents),
-      duration: removed - event.timestamp,
+      // Set for real when the window closes.
+      removed: this.owner.fight.end_time,
+      damage: [],
+      totalDamage: 0,
+      duration: 0,
+      isDowntime: false,
       energyAtCast: this.energyTracker.current,
       comboPointsAtCast: this.comboPointTracker.current,
       secretTechniqueAvailable:
@@ -142,7 +191,39 @@ export default class ShadowDance extends Analyzer.withDependencies({
       danceIndexInShadowBlades: shadowBladesActive ? this.dancesInCurrentShadowBlades : 0,
       // Seeded with the paired cast so finisher ordering sees it in the right position.
       casts: pairedSecretTechnique ? [pairedSecretTechnique] : [],
-    });
+    };
+
+    this.danceData.push(dance);
+    this.openDance = dance;
+  }
+
+  private onDanceEnd(event: RemoveBuffEvent) {
+    this.closeOpenDance(event.timestamp);
+  }
+
+  private closeOpenDance(timestamp: number) {
+    if (!this.openDance) {
+      return;
+    }
+    this.openDance.removed = timestamp;
+    this.openDance.duration = timestamp - this.openDance.applied;
+    this.openDance = null;
+  }
+
+  private onDamage(event: DamageEvent) {
+    if (event.targetIsFriendly) {
+      return;
+    }
+    if (this.firstDamageTimestamp === null) {
+      this.firstDamageTimestamp = event.timestamp;
+    }
+
+    const dance = this.currentDance(event.timestamp);
+    if (!dance || !DANCE_DAMAGE_SPELL_IDS.includes(event.ability.guid)) {
+      return;
+    }
+    dance.damage.push(event);
+    dance.totalDamage += event.amount + (event.absorb || 0);
   }
 
   /**
@@ -195,24 +276,11 @@ export default class ShadowDance extends Analyzer.withDependencies({
   }
 
   private currentDance(timestamp: number): ShadowDanceData | undefined {
-    const dance = this.danceData.at(-1);
-    if (!dance || timestamp < dance.applied || timestamp > dance.removed) {
+    const dance = this.openDance;
+    if (!dance || timestamp < dance.applied) {
       return undefined;
     }
     return dance;
-  }
-
-  private getRemoveTimestamp(event: ApplyBuffEvent): number {
-    const removeBuff = GetRelatedEvent(event, EventType.RemoveBuff);
-    return removeBuff?.timestamp ?? this.owner.fight.end_time;
-  }
-
-  private getDamageEvents(event: ApplyBuffEvent): DamageEvent[] {
-    return GetRelatedEvents(event, EventType.Damage);
-  }
-
-  private calculateTotalDamage(damageEvents: DamageEvent[]): number {
-    return damageEvents.reduce((total, dmg) => total + dmg.amount + (dmg.absorb || 0), 0);
   }
 
   /**
@@ -256,7 +324,32 @@ export default class ShadowDance extends Analyzer.withDependencies({
   }
 
   onFightEnd() {
+    // A Dance still up when the fight ends (or one whose removal is missing from the log).
+    this.closeOpenDance(this.owner.fight.end_time);
+
+    // Pre-pull Dances, cast before the player had hit anything, are not graded or listed.
+    const firstDamage = this.firstDamageTimestamp;
+    this.danceData = this.danceData.filter(
+      (dance) => firstDamage !== null && dance.removed > firstDamage,
+    );
+
+    // No finishers means no supercharged combo points were spent, like a travel Dance between
+    // packs. These are listed but not graded.
+    this.danceData.forEach((dance) => {
+      dance.isDowntime = !dance.casts.some((cast) => FINISHER_SPELL_IDS.includes(cast.spellId));
+    });
+
     this.analyzeDance();
+  }
+
+  /** Dances that are graded: everything except downtime Dances. */
+  get gradedDances(): ShadowDanceData[] {
+    return this.danceData.filter((dance) => !dance.isDowntime);
+  }
+
+  /** Downtime Dances: no finishers were cast in them, so they are listed but not graded. */
+  get downtimeDances(): ShadowDanceData[] {
+    return this.danceData.filter((dance) => dance.isDowntime);
   }
 
   analyzeDance = () => {
@@ -271,12 +364,14 @@ export default class ShadowDance extends Analyzer.withDependencies({
   };
 
   get averageDamage() {
-    return this.danceTotalDamage / this.abilityTracker.getAbility(SPELLS.SHADOW_DANCE.id).casts;
+    const graded = this.gradedDances;
+    return graded.reduce((total, dance) => total + dance.totalDamage, 0) / graded.length;
   }
 
   get averageActiveTime() {
-    const active = this.danceData.reduce((active, dance) => active + (dance.activeTime || 0), 0);
-    return active / this.abilityTracker.getAbility(SPELLS.SHADOW_DANCE.id).casts;
+    const graded = this.gradedDances;
+    const active = graded.reduce((active, dance) => active + (dance.activeTime || 0), 0);
+    return active / graded.length;
   }
 
   get danceTotalDamage() {
@@ -310,6 +405,8 @@ export interface ShadowDanceData {
   damage: DamageEvent[];
   totalDamage: number;
   duration: number;
+  /** No finishers were cast in it (for example a travel Dance between packs); not graded. */
+  isDowntime: boolean;
   numberAbilitiesUsed?: number;
   energyAtCast: number;
   comboPointsAtCast: number;

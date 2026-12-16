@@ -24,6 +24,11 @@ export default class SecretTechnique extends Analyzer {
       Events.applybuff.by(SELECTED_PLAYER).spell(SPELLS.SHADOW_DANCE_BUFF),
       this.onDanceStart,
     );
+    // A refreshed Dance is a new Dance, with its own supercharged finishers.
+    this.addEventListener(
+      Events.refreshbuff.by(SELECTED_PLAYER).spell(SPELLS.SHADOW_DANCE_BUFF),
+      this.onDanceStart,
+    );
     this.addEventListener(Events.cast.by(SELECTED_PLAYER), this.onCast);
   }
 
