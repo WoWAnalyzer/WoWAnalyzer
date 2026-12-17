@@ -7,9 +7,7 @@ import { SpellLink } from 'interface';
 import { SpellUse, ChecklistUsageInfo } from 'parser/core/SpellUsage/core';
 import { createChecklistItem, createSpellUse } from 'parser/core/MajorCooldowns/MajorCooldown';
 import { QualitativePerformance } from 'parser/ui/QualitativePerformance';
-import SpellUsageSubSection, {
-  logSpellUseEvent,
-} from 'parser/core/SpellUsage/SpellUsageSubSection';
+import SpellUsageSubSection from 'parser/core/SpellUsage/SpellUsageSubSection';
 import CastPerformanceSummary from 'analysis/retail/demonhunter/shared/guide/CastPerformanceSummary';
 import ComboPointTracker from 'analysis/retail/rogue/shared/ComboPointTracker';
 import SpellUsable from 'parser/shared/modules/SpellUsable';
@@ -64,7 +62,6 @@ export default class ShadowBlades extends Analyzer {
         wideExplanation={true}
         uses={this.cooldownUses}
         castBreakdownSmallText={<> - Red indicates a wasted Shadow Blades.</>}
-        onPerformanceBoxClick={logSpellUseEvent}
         abovePerformanceDetails={
           <div style={{ marginBottom: 10 }}>
             <CastPerformanceSummary
@@ -84,15 +81,17 @@ export default class ShadowBlades extends Analyzer {
 
   private onCast(event: CastEvent) {
     const hasShadowDanceBuff = this.selectedCombatant.hasBuff(SPELLS.SHADOW_DANCE_BUFF.id);
-    const hasSecTecAvailable = this.spellUsable.isAvailable(SPELLS.SECRET_TECHNIQUE.id);
     const hasShadowDanceAvailable = this.spellUsable.isAvailable(SPELLS.SHADOW_DANCE.id);
 
     const shadowDanceCasts = GetRelatedEvents(event, CustomType.SHADOW_DANCE_CASTS);
     const numberOfCasts = shadowDanceCasts.reduce((sum, cast) => sum + 1, 0);
+    // Judged from what was cast, not Secret Technique's simulated cooldown: gear procs make its
+    // real cooldown shorter than the simulation, so "available" was often wrong.
+    const secretTechniqueCasts = GetRelatedEvents(event, CustomType.SECRET_TECHNIQUE_CASTS).length;
     this.cooldownUses.push(
       createSpellUse({ event }, [
         this.shadowDanceCheck(event, hasShadowDanceBuff, hasShadowDanceAvailable),
-        this.secTecCheck(event, hasSecTecAvailable),
+        this.secTecCheck(event, secretTechniqueCasts),
         this.shadowDanceCastsCheck(event, numberOfCasts),
       ]),
     );
@@ -130,11 +129,10 @@ export default class ShadowBlades extends Analyzer {
 
   private secTecCheck(
     event: CastEvent,
-    hasSecTecAvailable: boolean,
+    secretTechniqueCasts: number,
   ): ChecklistUsageInfo | undefined {
-    const performance = hasSecTecAvailable
-      ? QualitativePerformance.Perfect
-      : QualitativePerformance.Fail;
+    const performance =
+      secretTechniqueCasts > 0 ? QualitativePerformance.Perfect : QualitativePerformance.Fail;
 
     return createChecklistItem(
       'sec_tec_alignment',
@@ -144,13 +142,13 @@ export default class ShadowBlades extends Analyzer {
         summary: <div>Secret Technique Alignment</div>,
         details: (
           <div>
-            {hasSecTecAvailable ? (
+            {secretTechniqueCasts > 0 ? (
               <>
-                <SpellLink spell={SPELLS.SECRET_TECHNIQUE} /> was available.
+                <SpellLink spell={SPELLS.SECRET_TECHNIQUE} /> was cast during Shadow Blades.
               </>
             ) : (
               <>
-                <SpellLink spell={SPELLS.SECRET_TECHNIQUE} /> was not available.
+                <SpellLink spell={SPELLS.SECRET_TECHNIQUE} /> was not cast during Shadow Blades.
               </>
             )}
           </div>

@@ -37,7 +37,7 @@ class Abilities extends CoreAbilities {
         spell: SPELLS.COUP_DE_GRACE_CAST.id,
         category: SPELL_CATEGORY.ROTATIONAL,
         gcd: {
-          static: 1000,
+          static: 1200,
         },
       },
       {
