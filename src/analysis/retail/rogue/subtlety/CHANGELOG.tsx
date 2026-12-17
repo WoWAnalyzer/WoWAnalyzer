@@ -5,6 +5,8 @@ import TALENTS from 'common/TALENTS/rogue';
 import { SpellLink } from 'interface';
 
 export default [
+  change(date(2026, 12, 16), <>Shadow Dance: GCDs used no longer counts a GCD that would start in the last 0.4 seconds of the Dance.</>, Lassitude),
+  change(date(2026, 12, 16), <>Coup de Grace now has its 1.2 second GCD.</>, Lassitude),
   change(date(2026, 12, 16), <>Updated for 12.1.7.</>, Lassitude),
   change(date(2026, 12, 16), <>Shadow Blades: the Secret Technique check now passes if Secret Technique was cast during Shadow Blades, instead of relying on a simulated cooldown.</>, Lassitude),
   change(date(2026, 12, 16), <>Removed the Resource Use section.</>, Lassitude),
