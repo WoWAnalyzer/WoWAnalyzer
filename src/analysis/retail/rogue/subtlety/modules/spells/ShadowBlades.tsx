@@ -85,8 +85,7 @@ export default class ShadowBlades extends Analyzer {
 
     const shadowDanceCasts = GetRelatedEvents(event, CustomType.SHADOW_DANCE_CASTS);
     const numberOfCasts = shadowDanceCasts.reduce((sum, cast) => sum + 1, 0);
-    // Judged from what was cast, not Secret Technique's simulated cooldown: gear procs make its
-    // real cooldown shorter than the simulation, so "available" was often wrong.
+    // Secret Technique casts during this Shadow Blades, including just before it (see the normalizer).
     const secretTechniqueCasts = GetRelatedEvents(event, CustomType.SECRET_TECHNIQUE_CASTS).length;
     this.cooldownUses.push(
       createSpellUse({ event }, [
