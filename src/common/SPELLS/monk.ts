@@ -1147,6 +1147,11 @@ const spells = {
     name: 'Aspect of Harmony',
     icon: 'ability_evoker_essenceburst3',
   },
+  PURIFIED_SPIRIT_HEAL: {
+    id: 450805,
+    name: 'Purified Spirit',
+    icon: 'ability_monk_explodingjadeblossom',
+  },
   PATH_OF_RESURGENCE_BUFF: {
     ...talents.PATH_OF_RESURGENCE_TALENT,
     id: 451084,
