@@ -42,7 +42,7 @@ export const INVIGORATING_MISTS_INCREASE = 5;
 export const MAX_CHIJI_STACKS = 3;
 export const CHIJI_REDUCTION = 0.2;
 export const MANA_TEA_MAX_STACKS = 20;
-export const REFRESHMENT_MANA_TEA_STACKS = 5;
+export const REFRESHMENT_MANA_TEA_STACKS = 3;
 // the stacks from refreshment land within ~25ms of the life cocoon cast
 export const REFRESHMENT_WINDOW_MS = 100;
 export const JADE_BOND_INC = 0.2;
