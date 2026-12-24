@@ -13,6 +13,7 @@ import { getManaTeaChannelDuration } from '../../normalizers/CastLinkNormalizer'
 import GlobalCooldown from '../core/GlobalCooldown';
 
 const MANA_INCREASE = 0.2;
+const CHANNEL_SPEED_INCREASE = 0.4;
 
 class EnergizingBrew extends Analyzer {
   static dependencies = {
@@ -44,14 +45,18 @@ class EnergizingBrew extends Analyzer {
     if (event.prepull) {
       return;
     }
-    // channel duration is equal to time saved because its 50% faster
     const duration = getManaTeaChannelDuration(event);
-    const gcdTime = this.globalCooldown.getGlobalCooldownDuration(SPELLS.MANA_TEA_CAST.id);
-    // if full mana tea duration <= gcd time then we wouldn't have saved any time
-    if (!duration || duration <= gcdTime / 2) {
+    if (!duration) {
       return;
     }
-    this.timeSaved += duration;
+    // the channel is 40% faster, so the time saved is what remains of the full channel
+    const fullDuration = duration / (1 - CHANNEL_SPEED_INCREASE);
+    const gcdTime = this.globalCooldown.getGlobalCooldownDuration(SPELLS.MANA_TEA_CAST.id);
+    // if full mana tea duration <= gcd time then we wouldn't have saved any time
+    if (fullDuration <= gcdTime) {
+      return;
+    }
+    this.timeSaved += fullDuration - duration;
     this.totalTeas += 1;
   }
 
