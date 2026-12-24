@@ -1,16 +1,28 @@
 import SPELLS from 'common/SPELLS';
+import { TALENTS_MONK } from 'common/TALENTS';
 import { Options } from 'parser/core/Analyzer';
 import EventsNormalizer from 'parser/core/EventsNormalizer';
 import {
   AnyEvent,
+  CastEvent,
   DamageEvent,
   HealEvent,
   EventType,
   AddRelatedEvent,
   HasAbility,
 } from 'parser/core/Events';
-import { AT_MAX_TARGETS, getCurrentAncientTeachingsTransferCoefficient } from '../constants';
-import { AT_TIGER_PALM, AT_BLACKOUT_KICK, AT_RSK, AT_JFS } from './EventLinks/EventLinkConstants';
+import {
+  AT_MAX_TARGETS,
+  ENDLESS_DRAUGHT_AT_MULTIPLIER,
+  getCurrentAncientTeachingsTransferCoefficient,
+} from '../constants';
+import {
+  AT_TIGER_PALM,
+  AT_BLACKOUT_KICK,
+  AT_RSK,
+  AT_JFS,
+  CAST_BUFFER_MS,
+} from './EventLinks/EventLinkConstants';
 import { effectiveDamage } from 'parser/shared/modules/DamageValue';
 import { effectiveHealing } from 'parser/shared/modules/HealingValue';
 
@@ -41,6 +53,11 @@ import { effectiveHealing } from 'parser/shared/modules/HealingValue';
  */
 
 const AT_HEAL_IDS = [SPELLS.AT_HEAL.id, SPELLS.AT_CRIT_HEAL.id];
+const RSK_CAST_IDS = [
+  TALENTS_MONK.RISING_SUN_KICK_TALENT.id,
+  TALENTS_MONK.RUSHING_WIND_KICK_MISTWEAVER_TALENT.id,
+];
+const RSK_DAMAGE_IDS = [SPELLS.RISING_SUN_KICK_DAMAGE.id, SPELLS.RUSHING_WIND_KICK_DAMAGE.id];
 const MAX_HEAL_DELAY = 300; // max delay between damage -> AT heal
 const HEAL_BATCH_TOLERANCE = 5; // small tolerance to group AT heals into a batch
 const HEAL_MATCH_TOLERANCE = 0.6; // 60% tolerance for matching - may be too high but several checks in place to prevent
@@ -70,6 +87,9 @@ const DAMAGE_ABILITIES: DamageAbility[] = [
 ];
 
 class AncientTeachingsLinkNormalizer extends EventsNormalizer {
+  // rsk damage from casts that consumed thunder focus tea, boosted by endless draught
+  private endlessDraughtRsks = new Set<DamageEvent>();
+
   constructor(options: Options) {
     super(options);
   }
@@ -77,9 +97,23 @@ class AncientTeachingsLinkNormalizer extends EventsNormalizer {
   normalize(events: AnyEvent[]): AnyEvent[] {
     const damageEvents: DamageEvent[] = [];
     const healEvents: HealEvent[] = [];
+    const rskCasts: CastEvent[] = [];
+    const tftRemovals: number[] = [];
 
     events.forEach((event) => {
-      if (event.type === EventType.Damage && HasAbility(event)) {
+      if (
+        event.type === EventType.Cast &&
+        RSK_CAST_IDS.includes(event.ability.guid) &&
+        event.sourceID === this.selectedCombatant.id
+      ) {
+        rskCasts.push(event);
+      } else if (
+        (event.type === EventType.RemoveBuff || event.type === EventType.RemoveBuffStack) &&
+        event.ability.guid === TALENTS_MONK.THUNDER_FOCUS_TEA_TALENT.id &&
+        event.targetID === this.selectedCombatant.id
+      ) {
+        tftRemovals.push(event.timestamp);
+      } else if (event.type === EventType.Damage && HasAbility(event)) {
         const ability = DAMAGE_ABILITIES.find((a) => a.spellIds.includes(event.ability.guid));
         if (ability && event.sourceID === this.selectedCombatant.id) {
           damageEvents.push(event as DamageEvent);
@@ -94,9 +128,33 @@ class AncientTeachingsLinkNormalizer extends EventsNormalizer {
       }
     });
 
+    if (this.selectedCombatant.hasTalent(TALENTS_MONK.ENDLESS_DRAUGHT_TALENT)) {
+      this.markEndlessDraughtRsks(damageEvents, rskCasts, tftRemovals);
+    }
     this.linkHealToDamage(damageEvents, healEvents);
 
     return events;
+  }
+
+  // a cast consumed thunder focus tea if the buff dropped within the cast buffer
+  private markEndlessDraughtRsks(
+    damageEvents: DamageEvent[],
+    rskCasts: CastEvent[],
+    tftRemovals: number[],
+  ): void {
+    const empoweredCasts = new Set(
+      rskCasts.filter((cast) =>
+        tftRemovals.some((ts) => Math.abs(ts - cast.timestamp) <= CAST_BUFFER_MS),
+      ),
+    );
+
+    damageEvents.forEach((damage) => {
+      if (!RSK_DAMAGE_IDS.includes(damage.ability.guid)) return;
+      const cast = rskCasts.findLast((c) => c.timestamp <= damage.timestamp);
+      if (cast && empoweredCasts.has(cast)) {
+        this.endlessDraughtRsks.add(damage);
+      }
+    });
   }
 
   private linkHealToDamage(damageEvents: DamageEvent[], healEvents: HealEvent[]): void {
@@ -147,7 +205,8 @@ class AncientTeachingsLinkNormalizer extends EventsNormalizer {
   private calculateATHealing(damage: DamageEvent): number {
     const totalDamage = effectiveDamage(damage);
     const coefficient = getCurrentAncientTeachingsTransferCoefficient(this.selectedCombatant);
-    return totalDamage * coefficient;
+    const multiplier = this.endlessDraughtRsks.has(damage) ? ENDLESS_DRAUGHT_AT_MULTIPLIER : 1;
+    return totalDamage * coefficient * multiplier;
   }
 
   private getBatchTotal(heals: HealEvent[]): number {
