@@ -2,7 +2,6 @@ import BaseHotJS, {
   HEART_BUFFS,
 } from 'analysis/retail/monk/shared/hero/ConduitOfTheCelestials/talents/HeartOfTheJadeSerpent';
 import { MISTWEAVER_HEART_SPELLS } from 'analysis/retail/monk/shared/hero/ConduitOfTheCelestials/constants';
-import SPELLS from 'common/SPELLS';
 import { TALENTS_MONK } from 'common/TALENTS';
 import { formatDuration, formatPercentage } from 'common/format';
 import { maybeGetTalentOrSpell } from 'common/maybeGetTalentOrSpell';
@@ -36,10 +35,6 @@ class HeartOfTheJadeSerpent extends BaseHotJS {
   talent = TALENTS_MONK.HEART_OF_THE_JADE_SERPENT_TALENT;
   private inWindow = false;
   private windowStart = 0;
-  private windowExtraRate = 0;
-  private windowIsUnity = false;
-  private activeWindowBuffs = new Set<number>();
-  private unityExtraCdrMs = new Map<number, number>();
   private windowExtraCdrMs = new Map<number, number>();
   private activeSegments = new Map<number, number>();
   private totalExtraCdrMs = new Map<number, number>();
@@ -68,11 +63,6 @@ class HeartOfTheJadeSerpent extends BaseHotJS {
   }
 
   private onWindowApply(event: ApplyBuffEvent) {
-    if (this.inWindow) {
-      this.flushSegments(event.timestamp);
-    }
-
-    this.activeWindowBuffs.add(event.ability.guid);
     this.startWindow(event.timestamp);
   }
 
@@ -87,24 +77,10 @@ class HeartOfTheJadeSerpent extends BaseHotJS {
     if (!this.inWindow) return;
 
     this.flushSegments(event.timestamp);
-    this.activeWindowBuffs.delete(event.ability.guid);
-
-    if (this.activeWindowBuffs.size === 0) {
-      this.inWindow = false;
-      return;
-    }
-
-    this.startWindow(event.timestamp);
+    this.inWindow = false;
   }
 
   private startWindow(timestamp: number) {
-    // unity's faster rate wins while it overlaps one of the others
-    this.windowIsUnity = this.activeWindowBuffs.has(SPELLS.HEART_OF_THE_JADE_SERPENT_UNITY.id);
-    this.windowExtraRate = this.rateChange(
-      this.windowIsUnity
-        ? SPELLS.HEART_OF_THE_JADE_SERPENT_UNITY.id
-        : SPELLS.HEART_OF_THE_JADE_SERPENT_BUFF.id,
-    );
     this.windowStart = timestamp;
     this.inWindow = true;
 
@@ -137,7 +113,7 @@ class HeartOfTheJadeSerpent extends BaseHotJS {
   private flushSegments(now: number) {
     const windowDuration = now - this.windowStart;
     this.totalWindowUptimeMs += windowDuration;
-    const possibleCdr = windowDuration * this.windowExtraRate;
+    const possibleCdr = windowDuration * this.rateChange();
 
     for (const spellId of this.heartSpellIds) {
       const segStart = this.activeSegments.get(spellId);
@@ -156,28 +132,17 @@ class HeartOfTheJadeSerpent extends BaseHotJS {
   }
 
   private accumulate(spellId: number, durationMs: number) {
-    const extra = durationMs * this.windowExtraRate;
+    const extra = durationMs * this.rateChange();
     this.totalExtraCdrMs.set(spellId, (this.totalExtraCdrMs.get(spellId) ?? 0) + extra);
     this.windowExtraCdrMs.set(spellId, (this.windowExtraCdrMs.get(spellId) ?? 0) + extra);
-    if (this.windowIsUnity) {
-      this.unityExtraCdrMs.set(spellId, (this.unityExtraCdrMs.get(spellId) ?? 0) + extra);
-    }
   }
 
   get uptime() {
     return this.totalWindowUptimeMs;
   }
 
-  // extra casts gained during unity within's window
-  get unityExtraCasts(): number {
-    return this.heartSpellIds.reduce(
-      (sum, id) => sum + this.extraCasts(id, this.unityExtraCdrMs),
-      0,
-    );
-  }
-
-  private extraCasts(spellId: number, cdrMap = this.totalExtraCdrMs): number {
-    const cdr = cdrMap.get(spellId) ?? 0;
+  private extraCasts(spellId: number): number {
+    const cdr = this.totalExtraCdrMs.get(spellId) ?? 0;
     const baseCd = this.abilities.getExpectedCooldownDuration(spellId);
     if (!baseCd) {
       const ability = this.abilities.getAbility(spellId);
