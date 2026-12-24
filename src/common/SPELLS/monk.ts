@@ -220,7 +220,7 @@ const spells = {
     name: 'Mantra of Purity',
     icon: 'ability_monk_domeofmist',
   },
-  MANTRA_OF_PURITY_HEAL: {
+  MANTRA_OF_PURITY_ABSORB: {
     id: 451452,
     name: 'Mantra of Purity',
     icon: 'ability_monk_domeofmist',
