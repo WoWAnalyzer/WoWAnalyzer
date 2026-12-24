@@ -59,6 +59,7 @@ class Abilities extends CoreAbilities {
         spell: TALENTS_MONK.THUNDER_FOCUS_TEA_TALENT.id,
         category: SPELL_CATEGORY.COOLDOWNS,
         cooldown: 30,
+        charges: combatant.hasTalent(TALENTS_MONK.ENDLESS_DRAUGHT_TALENT) ? 2 : 1,
         castEfficiency: {
           suggestion: true,
         },
