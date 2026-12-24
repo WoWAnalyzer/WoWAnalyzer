@@ -81,6 +81,9 @@ export const MID_S2_4PC_CONSUME = 'MidS24pcConsume';
 // ~110-120ms observed between triggering cast and applybuff
 export const S2_4PC_TRIGGER_BUFFER_MS = 200;
 
+// Endless Draught
+export const ENDLESS_DRAUGHT_AT = 'EndlessDraughtAT';
+
 // Spiritfont
 export const SPIRITFONT_PROC = 'SpiritfontProc';
 export const SPIRITFONT_TFT = 'SpiritfontTFT';

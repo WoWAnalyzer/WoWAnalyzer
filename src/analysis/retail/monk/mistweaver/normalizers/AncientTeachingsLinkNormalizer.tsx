@@ -22,6 +22,7 @@ import {
   AT_RSK,
   AT_JFS,
   CAST_BUFFER_MS,
+  ENDLESS_DRAUGHT_AT,
 } from './EventLinks/EventLinkConstants';
 import { effectiveDamage } from 'parser/shared/modules/DamageValue';
 import { effectiveHealing } from 'parser/shared/modules/HealingValue';
@@ -448,6 +449,9 @@ class AncientTeachingsLinkNormalizer extends EventsNormalizer {
     const healsToLink = heals.slice(0, AT_MAX_TARGETS);
     healsToLink.forEach((healEvent) => {
       AddRelatedEvent(damageEvent, ability.linkRelation, healEvent);
+      if (this.endlessDraughtRsks.has(damageEvent)) {
+        AddRelatedEvent(healEvent, ENDLESS_DRAUGHT_AT, damageEvent);
+      }
     });
   }
 }
