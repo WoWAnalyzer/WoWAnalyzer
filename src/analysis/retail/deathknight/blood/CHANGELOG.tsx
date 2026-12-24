@@ -1,11 +1,18 @@
 import { change, date } from 'common/changelog';
 import SPELLS from 'common/SPELLS';
 import talents from 'common/TALENTS/deathknight';
-import { Arlie, Badkad, emallson, Gazh } from 'CONTRIBUTORS';
+import { Arlie, Badkad, emallson, Gazh, jcthenerd } from 'CONTRIBUTORS';
 import SpellLink from 'interface/SpellLink';
 
 // prettier-ignore
 export default [
+  change(date(2026, 10, 13), <>Wasted <SpellLink spell={talents.EXTERMINATE_TALENT} /> stack tracking now matches a consuming cast logged slightly before or after the buff change.</>, jcthenerd),
+  change(date(2026, 10, 13), <>Added tracking for overlapping, early-used, and expired <SpellLink spell={talents.BOILING_POINT_TALENT} /> buffs.</>, jcthenerd),
+  change(date(2026, 9, 25), <>Added tracking of wasted <SpellLink spell={talents.EXTERMINATE_TALENT} /> stacks.</>, jcthenerd),
+  change(date(2026, 9, 24), <>Added <SpellLink spell={SPELLS.DEATH_AND_DECAY_BUFF} /> uptime tracking.</>, jcthenerd),
+
+  change(date(2026, 9, 3), <>Fixed <SpellLink spell={talents.RAISE_DEAD_TALENT} /> cooldown</>, Badkad),
+
   change(date(2026, 8, 29), <>Added <SpellLink spell={talents.VISCERAL_STRENGTH_TALENT} /> tracking</>, Gazh),
   change(date(2026, 8, 28), <>Added <SpellLink spell={SPELLS.ESSENCE_OF_THE_BLOOD_QUEEN_BUFF} /> tracking</>, Gazh),
   change(date(2026, 8, 27), <>Added basic 12.1 support and <SpellLink spell={talents.ABOMINATION_LIMB_TALENT}></SpellLink> tracking</>, Badkad),

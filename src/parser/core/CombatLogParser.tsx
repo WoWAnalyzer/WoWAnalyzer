@@ -112,7 +112,11 @@ import IncorporealEssenceGorger from 'parser/retail/modules/items/thewarwithin/t
 import EmpowerNormalizer from 'parser/shared/normalizers/EmpowerNormalizer';
 import VolatileVoidSuffuser from 'parser/retail/modules/items/midnight/trinkets/VolatileVoidSuffuser';
 import LightOfTheCosmicCrescendo from 'parser/retail/modules/items/midnight/trinkets/LightOfTheCosmicCrescendo';
+import TwistedHorrorsTendril from 'parser/retail/modules/items/midnight/trinkets/TwistedHorrorsTendril';
 import FrenziedFocus from 'parser/retail/modules/items/midnight/enchants/FrenziedFocus';
+import SoulcoilerRitualVessel from 'parser/retail/modules/items/midnight/trinkets/SoulcoilerRitualVessel';
+import UnstableFelheartCrystal from 'parser/retail/modules/items/midnight/trinkets/UnstableFelheartCrystal';
+import BattleRes from '../shared/modules/spells/BattleRes';
 // This prints to console anything that the DI has to do
 const debugDependencyInjection = false;
 const MAX_DI_ITERATIONS = 100;
@@ -162,6 +166,7 @@ class CombatLogParser {
     enemiesHealth: EnemiesHealth,
     pets: Pets,
     spellManaCost: SpellManaCost,
+    battleRes: BattleRes,
 
     eventHistory: EventHistory,
     abilityTracker: AbilityTracker,
@@ -225,7 +230,10 @@ class CombatLogParser {
     incorporealEssenceGorger: IncorporealEssenceGorger,
     volatileVoidSuffuser: VolatileVoidSuffuser,
     lightOfTheCosmicCrescendo: LightOfTheCosmicCrescendo,
+    twistedHorrorsTendril: TwistedHorrorsTendril,
     fanaticalInspiration: FanaticalInspiration,
+    soulcoilerRitualVessel: SoulcoilerRitualVessel,
+    unstableFelheartCrystal: UnstableFelheartCrystal,
 
     // Embellishments
     darkmoonSigilAscension: DarkmoonSigilAscension,
@@ -357,7 +365,29 @@ class CombatLogParser {
     console.log('server metrics', this.serverMetrics);
   }
 
-  _getModuleClass(config: DependencyDefinition): [typeof Module, Record<string, unknown>] {
+  static getModuleClass(
+    parser: typeof CombatLogParser,
+    baseModule: typeof Module,
+  ): DependencyDefinition | undefined {
+    const modules = {
+      ...parser.internalModules,
+      ...parser.defaultModules,
+      ...parser.specModules,
+    };
+
+    for (const mod of Object.values(modules)) {
+      const [modClass] = CombatLogParser._getModuleClass(mod);
+      if (modClass.prototype instanceof baseModule) {
+        return mod;
+      }
+    }
+
+    return undefined;
+  }
+
+  protected static _getModuleClass(
+    config: DependencyDefinition,
+  ): [typeof Module, Record<string, unknown>] {
     let moduleClass;
     let options;
     if (config instanceof Array) {
@@ -415,7 +445,7 @@ class CombatLogParser {
       if (!moduleConfig) {
         return;
       }
-      const [moduleClass, options] = this._getModuleClass(moduleConfig);
+      const [moduleClass, options] = CombatLogParser._getModuleClass(moduleConfig);
       const [availableDependencies, missingDependencies] = this._resolveDependencies(
         moduleClass.dependencies,
       );

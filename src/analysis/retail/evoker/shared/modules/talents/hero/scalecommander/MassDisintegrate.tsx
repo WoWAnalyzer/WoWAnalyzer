@@ -1,7 +1,8 @@
-import Analyzer, { Options, SELECTED_PLAYER } from 'parser/core/Analyzer';
+import { Options } from 'parser/core/Analyzer';
 import TALENTS from 'common/TALENTS/evoker';
 import SPELLS from 'common/SPELLS/evoker';
-import Events, { CastEvent } from 'parser/core/Events';
+import { CastEvent } from 'parser/core/Events';
+import SPECS from 'game/SPECS';
 import {
   getDisintegrateDamageEvents,
   isMassDisintegrateTick,
@@ -24,9 +25,8 @@ import {
   getEruptionDamageEvents,
   getMassEruptionDamageEvents,
 } from 'analysis/retail/evoker/augmentation/modules/normalizers/CastLinkNormalizer';
-import { getMassEventTargetCount, isMassEvent } from './ScalecommanderTargetHelper';
-
-const BUFF_EVENTS = [Events.applybuff, Events.applybuffstack];
+import { getMassCast, getMassEventTargetCount } from './ScalecommanderTargetHelper';
+import ProcBuffAnalyzer, { BuffRemoveEvent } from '../../../core/ProcBuffAnalyzer';
 
 type DamageResult = {
   ampedDamage: number;
@@ -40,9 +40,7 @@ type DamageResult = {
  * Concentrated Power:
  * Mass Disintegrate/Eruption strikes 1 additional target.
  */
-class MassDisintegrate extends Analyzer {
-  buffCount = 0;
-  castCount = 0;
+class MassDisintegrate extends ProcBuffAnalyzer<CastEvent> {
   targetCount = 0;
   damageFromAmp = 0;
   damageFromExtraTargets = 0;
@@ -58,7 +56,11 @@ class MassDisintegrate extends Analyzer {
   hasConcentratedPower = this.selectedCombatant.hasTalent(TALENTS.CONCENTRATED_POWER_TALENT);
 
   constructor(options: Options) {
-    super(options);
+    const isDevastation = options.owner.selectedCombatant.spec === SPECS.DEVASTATION_EVOKER;
+    super(options, {
+      buff: isDevastation ? SPELLS.MASS_DISINTEGRATE_BUFF : SPELLS.MASS_ERUPTION_BUFF,
+      maxStacks: 2,
+    });
     this.active =
       this.selectedCombatant.hasTalent(TALENTS.MASS_DISINTEGRATE_TALENT) ||
       this.selectedCombatant.hasTalent(TALENTS.MASS_ERUPTION_TALENT);
@@ -67,39 +69,21 @@ class MassDisintegrate extends Analyzer {
       this.maxTargets += CONCENTRATED_POWER_EXTRA_TARGETS;
       this.maxTargetsForAmp += CONCENTRATED_POWER_EXTRA_TARGETS;
     }
-
-    this.addEventListener(
-      Events.cast.by(SELECTED_PLAYER).spell([SPELLS.DISINTEGRATE, TALENTS.ERUPTION_TALENT]),
-      this.onCast,
-    );
-
-    BUFF_EVENTS.forEach((event) =>
-      this.addEventListener(
-        event.by(SELECTED_PLAYER).spell([SPELLS.MASS_DISINTEGRATE_BUFF, SPELLS.MASS_ERUPTION_BUFF]),
-        this.onBuff,
-      ),
-    );
   }
 
-  private onBuff() {
-    this.buffCount += 1;
+  protected getConsumeEvent(event: BuffRemoveEvent) {
+    return getMassCast(event);
   }
 
-  // Shared cast handler that delegates to the appropriate spell handler for the damage specifics.
-  private onCast(event: CastEvent) {
-    if (!isMassEvent(event)) {
-      return;
-    }
-
-    this.castCount += 1;
-    const targetCount = getMassEventTargetCount(event, this.maxTargetsForAmp);
+  protected onStacksConsumed(event: BuffRemoveEvent, castEvent: CastEvent) {
+    const targetCount = getMassEventTargetCount(castEvent, this.maxTargetsForAmp);
     const missingTargetCount = this.maxTargetsForAmp - targetCount;
     this.targetCount += targetCount;
 
     const damageResult =
-      event.ability.guid === SPELLS.DISINTEGRATE.id
-        ? this.onDisintegrateCast(event, missingTargetCount)
-        : this.onEruptionCast(event, missingTargetCount);
+      castEvent.ability.guid === SPELLS.DISINTEGRATE.id
+        ? this.onDisintegrateCast(castEvent, missingTargetCount)
+        : this.onEruptionCast(castEvent, missingTargetCount);
 
     this.attributeDamage(damageResult, targetCount);
   }
@@ -207,19 +191,7 @@ class MassDisintegrate extends Analyzer {
   }
 
   get averageTargets() {
-    return this.targetCount / this.castCount;
-  }
-
-  get consumedBuffs() {
-    return this.castCount;
-  }
-
-  get wastedBuffs() {
-    return this.buffCount - this.castCount;
-  }
-
-  get totalBuffs() {
-    return this.buffCount;
+    return this.stacksConsumed > 0 ? this.targetCount / this.stacksConsumed : 0;
   }
 
   statistic() {
@@ -277,9 +249,9 @@ class MassDisintegrate extends Analyzer {
             <small> average targets per cast</small>
           </div>
 
-          {this.wastedBuffs > 0 && (
+          {this.stacksWasted > 0 && (
             <div className="value">
-              <WarningIcon /> {this.wastedBuffs}{' '}
+              <WarningIcon /> {this.stacksWasted}{' '}
               <small>
                 <SpellLink
                   spell={

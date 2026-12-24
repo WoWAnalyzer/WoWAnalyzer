@@ -13,6 +13,7 @@ import BoneShieldTimesByStacks from './modules/features/BoneShieldTimesByStacks'
 import CooldownThroughputTracker from './modules/features/CooldownThroughputTracker';
 import CrimsonScourge from './modules/features/CrimsonScourge';
 import DancingRuneWeapon from './modules/features/DancingRuneWeapon';
+import DeathAndDecayUptime from './modules/features/DeathAndDecayUptime';
 import DeathStrikeTiming from './modules/features/DeathStrikeTiming';
 import InitialMarrowrendCast from './modules/features/InitialMarrowrendCast';
 import MarrowrendUsage from './modules/features/MarrowrendUsage';
@@ -42,6 +43,10 @@ import ExterminateCostNormalizer from '../shared/ExterminateCostNormalizer';
 import VampiricStrike from './modules/talents/VampiricStrike';
 import EssenceOfTheBloodQueen from './modules/talents/EssenceOfTheBloodQueen';
 import VisceralStrength from './modules/talents/VisceralStrength';
+import WastedExterminate from './modules/talents/WastedExterminate';
+import WastedExterminateNormalizer from './modules/talents/WastedExterminateNormalizer';
+import BoilingPoint from './modules/talents/BoilingPoint';
+import BoilingPointNormalizer from './modules/talents/BoilingPointNormalizer';
 
 class CombatLogParser extends CoreCombatLogParser {
   static specModules = {
@@ -64,6 +69,7 @@ class CombatLogParser extends CoreCombatLogParser {
     boneShield: BoneShield,
     boneShieldTimesByStacks: BoneShieldTimesByStacks,
     deathsCaress: DeathsCaress,
+    deathAndDecayUptime: DeathAndDecayUptime,
 
     // DOT
     bloodplagueUptime: BloodPlagueUptime,
@@ -89,6 +95,8 @@ class CombatLogParser extends CoreCombatLogParser {
     VampiricStrike,
     EssenceOfTheBloodQueen,
     visceralStrength: VisceralStrength,
+    wastedExterminate: WastedExterminate,
+    boilingPoint: BoilingPoint,
 
     // Runes
     runeForgeChecker: RuneForgeChecker,
@@ -104,6 +112,8 @@ class CombatLogParser extends CoreCombatLogParser {
     resourceOrderNormalizer: ResourceOrderNormalizer,
     boneShieldOrderNormalizer: BoneShieldOrderNormalizer,
     ExterminateCostNormalizer,
+    WastedExterminateNormalizer,
+    boilingPointNormalizer: BoilingPointNormalizer,
   };
 
   static guide = BloodGuide;

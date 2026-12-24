@@ -37,7 +37,7 @@ class Abilities extends CoreAbilities {
         spell: SPELLS.COUP_DE_GRACE_CAST.id,
         category: SPELL_CATEGORY.ROTATIONAL,
         gcd: {
-          static: 1000,
+          static: 1200,
         },
       },
       {
@@ -113,6 +113,20 @@ class Abilities extends CoreAbilities {
           suggestion: true,
           recommendedEfficiency: 0.95,
           extraSuggestion: 'Use Shadow Dance before it reaches maximum charges.',
+        },
+      },
+      {
+        spell: TALENTS.GOREMAWS_BITE_TALENT.id,
+        category: SPELL_CATEGORY.COOLDOWNS,
+        cooldown: 45,
+        gcd: {
+          static: 1000,
+        },
+        enabled: combatant.hasTalent(TALENTS.GOREMAWS_BITE_TALENT),
+        castEfficiency: {
+          suggestion: true,
+          recommendedEfficiency: 0.9,
+          extraSuggestion: 'Use Goremaw’s Bite on cooldown, right before your other cooldowns.',
         },
       },
       {

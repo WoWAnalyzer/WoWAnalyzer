@@ -229,7 +229,7 @@ class LowHealthHealing extends PureComponent<LowHealthHealingProps, LowHealthHea
                     ))}
                   </td>
                   <td style={{ width: '20%' }} className={specClassName}>
-                    <SpecIcon icon={event.combatant.player.icon} /> {event.combatant.name}
+                    <SpecIcon spec={event.combatant.spec} /> {event.combatant.name}
                   </td>
                   <td style={{ width: 170, paddingRight: 5, textAlign: 'right' }}>
                     {formatNumber(effectiveHealing)} @{' '}

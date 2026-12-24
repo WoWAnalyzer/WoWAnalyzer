@@ -2,9 +2,16 @@ import SPELLS from 'common/SPELLS/evoker';
 import TALENTS from 'common/TALENTS/evoker';
 import { formatNumber } from 'common/format';
 
-import Analyzer, { Options, SELECTED_PLAYER } from 'parser/core/Analyzer';
+import { Options } from 'parser/core/Analyzer';
 import ItemDamageDone from 'parser/ui/ItemDamageDone';
-import Events, { EventType, RemoveBuffEvent } from 'parser/core/Events';
+import {
+  ApplyBuffEvent,
+  ApplyBuffStackEvent,
+  EventType,
+  RefreshBuffEvent,
+  RemoveBuffEvent,
+  RemoveBuffStackEvent,
+} from 'parser/core/Events';
 import {
   getLeapingEvents,
   getLivingFlameCastHit,
@@ -31,6 +38,14 @@ import {
   isEBFrom,
 } from '../normalizers/EssenceBurstCastLinkNormalizer';
 import SPECS from 'game/SPECS';
+import { QualitativePerformance } from 'parser/ui/QualitativePerformance';
+import { AnalysisData } from 'analysis/retail/evoker/shared/modules/components/ProcAnalysis';
+import ProcBuffAnalyzer, { ProcBuffAnalyzerOptions } from '../core/LegacyProcBuffAnalyzer';
+
+const ProcBuffOptions: ProcBuffAnalyzerOptions = {
+  trackedBuffs: SPELLS.LEAPING_FLAMES_BUFF,
+  inactiveListeners: {},
+};
 
 /**
  * Fire Breath causes your next Living Flame to strike 1 additional target per empower level.
@@ -60,8 +75,13 @@ import SPECS from 'game/SPECS';
  * 4. Beyond this we need to determine the actual probability of an EB being generated and attribute a fraction.
  *
  * The same process applies to the wasted amount.
+ *
+ * NOTE: Leaping Flames seems omega busted in how it logs right now
+ * so this analyzer is left as-is using the old `ProcBuffAnalyzer` until leaping flames events are properly normalized
+ * There are just no events between 01:34.027-03:13.266 lol: https://www.warcraftlogs.com/reports/nkGFatpqWbNx6Tr2?fight=3&type=auras&pins=0%24Separate%24%23244F4B%24casts%240%240.0.0.Any%24186387984.0.0.Evoker%24true%240.0.0.Any%24false%24357208%7C%22Living+Flame%22%5E0%24Separate%24%23909049%24auras-gained%240%240.0.0.Any%240.0.0.Any%24true%24186387984.0.0.Evoker%24false%24370553&source=72&ability=370901&view=events
+ * This is how it should look: https://www.warcraftlogs.com/reports/nkGFatpqWbNx6Tr2?fight=3&type=auras&pins=0%24Separate%24%23244F4B%24casts%240%240.0.0.Any%24176685725.0.0.Evoker%24true%240.0.0.Any%24false%24357208%7C%22Living+Flame%22%5E0%24Separate%24%23909049%24auras-gained%240%240.0.0.Any%240.0.0.Any%24true%24176685725.0.0.Evoker%24false%24370553&source=12&ability=370901&view=events
  */
-class LeapingFlames extends Analyzer {
+class LeapingFlames extends ProcBuffAnalyzer {
   leapingFlamesDamage = 0;
   leapingFlamesHealing = 0;
   leapingFlamesOverHealing = 0;
@@ -80,39 +100,50 @@ class LeapingFlames extends Analyzer {
   maxEB = this.hasAttunement ? 2 : 1;
   hasDragonrage = this.selectedCombatant.hasTalent(TALENTS.DRAGONRAGE_TALENT);
 
-  /** If the buff is refreshed/overridden it will gain/lose stacks instead of refreshing
-   * It can be observed in this log @24:53.644 & @27:58.515 /reports/rXkDfLBavt1mWpKx#fight=5&type=damage-done&source=1 */
-  applicationOrRefreshEvents = [Events.applybuff, Events.applybuffstack, Events.removebuffstack];
-
   constructor(options: Options) {
-    super(options);
+    super(options, ProcBuffOptions);
     this.active = this.selectedCombatant.hasTalent(TALENTS.LEAPING_FLAMES_TALENT);
-
-    this.addEventListener(
-      Events.removebuff.by(SELECTED_PLAYER).spell(SPELLS.LEAPING_FLAMES_BUFF),
-      this.onRemoveBuff,
-    );
-
-    this.applicationOrRefreshEvents.forEach((e) =>
-      this.addEventListener(
-        e.by(SELECTED_PLAYER).spell(SPELLS.LEAPING_FLAMES_BUFF),
-        this.onApplyBuff,
-      ),
-    );
+    this.maxStacks = 5;
   }
 
-  onApplyBuff() {
+  onApplyBuff(event: ApplyBuffEvent) {
+    this.ApplyOrRefreshLeaping(event);
+  }
+  onApplyBuffStack(event: ApplyBuffStackEvent) {
+    this.ApplyOrRefreshLeaping(event);
+  }
+  onRefreshBuff(event: RefreshBuffEvent) {
+    return;
+  }
+  onRemoveBuffStack(event: RemoveBuffStackEvent) {
+    this.ApplyOrRefreshLeaping(event);
+  }
+  ApplyOrRefreshLeaping(event: ApplyBuffEvent | ApplyBuffStackEvent | RemoveBuffStackEvent) {
     this.leapingFlamesBuffs += 1;
   }
 
   onRemoveBuff(leapingBuff: RemoveBuffEvent) {
     const lfCast = getLeapingCast(leapingBuff);
     if (!lfCast) {
+      if (this.hasDragonrage && this.selectedCombatant.hasBuff(TALENTS.DRAGONRAGE_TALENT.id)) {
+        this.pushCastData(
+          leapingBuff,
+          `Buff decayed during Dragonrage.`,
+          QualitativePerformance.Ok,
+        );
+      } else {
+        this.pushCastData(leapingBuff, `Buff decayed.`, QualitativePerformance.Fail);
+      }
       return;
     }
     this.leapingFlamesConsumptions += 1;
-
     const leapingEvents = getLeapingEvents(lfCast);
+
+    this.pushCastData(
+      leapingBuff,
+      `Buff used: Hit ${leapingEvents.length} additional targets`,
+      QualitativePerformance.Good,
+    );
     if (!leapingEvents.length) {
       return;
     }
@@ -175,9 +206,7 @@ class LeapingFlames extends Analyzer {
 
     /** In Dragonrage all generators have 100% chance of generating EB, so leaping
      * will have provided everything beyond the first one. */
-    const inDragonRage =
-      this.hasDragonrage && this.selectedCombatant.hasBuff(TALENTS.DRAGONRAGE_TALENT.id);
-    if (inDragonRage) {
+    if (this.hasDragonrage && this.selectedCombatant.hasBuff(TALENTS.DRAGONRAGE_TALENT.id)) {
       const maxPossibleEBGen = this.maxEB - 1;
 
       /** Player isn't running attunement and as such leaping can't ever provide value.
@@ -352,6 +381,13 @@ class LeapingFlames extends Analyzer {
         </div>
       </Statistic>
     );
+  }
+
+  get procUsageData(): AnalysisData {
+    return {
+      casts: this.casts,
+      spell: SPELLS.LEAPING_FLAMES_BUFF,
+    };
   }
 }
 

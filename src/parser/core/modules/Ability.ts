@@ -77,16 +77,16 @@ export interface SpellbookAbility<TrackedAbilityType extends TrackedAbility = Tr
     /**
      * Extra suggestion text for after the Cast Efficiency suggestion. Use this
      * for example to give the user a reason why.
+     *
+     * @deprecated This property is unused.
      */
     extraSuggestion?: ReactNode | MessageDescriptor;
     /**
      * A function to get the amount of casts done of a spell.
-     * @deprecated Usage should be avoided. This may be removed in the future.
      */
     casts?: (castCount: TrackedAbilityType, parser: CombatLogParser) => number;
     /**
      * A function to get the max amount of casts for a spell.
-     * @deprecated Usage should be avoided. This may be removed in the future.
      */
     maxCasts?: (cooldown: number) => number;
     /**

@@ -15,8 +15,22 @@ const presenceOfMind = <SpellLink spell={TALENTS.PRESENCE_OF_MIND_TALENT} />
 const clearcasting = <SpellLink spell={SPELLS.CLEARCASTING_ARCANE} />
 const prismaticBolt = <SpellLink spell={SPELLS.PRISMATIC_BOLT} />
 const cumulativePower = <SpellLink spell={SPELLS.CUMULATIVE_POWER_BUFF} />;
+const arcanePulse = <SpellLink spell={TALENTS.ARCANE_PULSE_TALENT} />;
+const overpoweredMissiles = <SpellLink spell={TALENTS.OVERPOWERED_MISSILES_TALENT} />;
+const arcaneSoul = <SpellLink spell={SPELLS.ARCANE_SOUL_BUFF} />;
 
 export default [
+  change(date(2026, 10, 26), <>Updated {prismaticBolt} to check for {arcaneSoul} at buff application and refresh instead of only application.</>, Sharrq),
+  change(date(2026, 10, 25), <>Fixed {prismaticBolt} showing 0 targets hit on a munched buff that was applied at the same timestamp as the previous cast.</>, Sharrq),
+  change(date(2026, 10, 25), <>Restore the {arcaneSoul} buff tracking on {prismaticBolt}.</>, Sharrq),
+  change(date(2026, 10, 25), <>Rework {arcaneMissiles} tick tracking and channel end delay.</>, Sharrq),
+  change(date(2026, 10, 25), <>Fix the Spell ID on {overpoweredMissiles}.</>, Sharrq),
+  change(date(2026, 10, 24), <>Stop {arcanePulse} from showing in Cast Efficiency when not talented.</>, Sharrq),
+  change(date(2026, 9, 11), <>Fixed {clearcasting} buff tracking for {arcaneBarrage}.</>, Sharrq),
+  change(date(2026, 9, 10), <>Fixed the {cumulativePower} and {arcaneSalvo} buff stack counts for {prismaticBolt}.</>, Sharrq),
+  change(date(2026, 9, 10), <>Added Tip Boxes to explain the "Perfect" conditions for the spells that have them.</>, Sharrq),
+  change(date(2026, 9, 10), <>Fixed {arcaneSurge} Active Time calculations.</>, Sharrq),
+  change(date(2026, 9, 10), <>Added {prismaticBolt} and {cumulativePower} buffs to timeline highlighting.</>, Sharrq),
   change(date(2026, 8, 29), <>Fixed {prismaticBolt} not being accounted for on {arcaneMissiles} Cast Delay.</>, Sharrq),
   change(date(2026, 8, 29), <>Fixed the logic that determined how many targets {arcaneOrb} hit.</>, Sharrq),
   change(date(2026, 8, 29), <>Fixed {prismaticBolt}, again. It now correctly identifies munched procs that were actually munched.</>, Sharrq),

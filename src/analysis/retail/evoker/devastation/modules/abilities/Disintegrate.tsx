@@ -1,9 +1,9 @@
 import type { JSX } from 'react';
 import SPELLS from 'common/SPELLS';
 import TALENTS from 'common/TALENTS/evoker';
-import { SubSection } from 'interface/guide';
 import Analyzer, { Options, SELECTED_PLAYER } from 'parser/core/Analyzer';
 import Events, {
+  AnyEvent,
   ApplyBuffEvent,
   ApplyDebuffEvent,
   BeginCastEvent,
@@ -15,13 +15,8 @@ import Events, {
   RemoveBuffEvent,
   RemoveDebuffEvent,
 } from 'parser/core/Events';
-import ExplanationGraph, {
-  GraphData,
-  DataSeries,
-  SpellTracker,
-  generateGraphData,
-} from 'analysis/retail/evoker/shared/modules/components/ExplanationGraph';
-import { SpellLink, TooltipElement } from 'interface';
+import { GraphData } from 'analysis/retail/evoker/shared/modules/components/ExplanationGraph';
+import { SpellLink } from 'interface';
 import {
   DISINTEGRATE_REMOVE_APPLY,
   getDisintegrateCast,
@@ -30,17 +25,22 @@ import {
   isMassDisintegrateDebuff,
   isMassDisintegrateTick,
 } from '../normalizers/CastLinkNormalizer';
-import { InformationIcon } from 'interface/icons';
 import { encodeEventTargetString } from 'parser/shared/modules/Enemies';
 import { GetDisintegrateTicks } from '../../constants';
-import PassFailBar from 'interface/guide/components/PassFailBar';
 import { BadColor } from 'interface/guide';
 import { isMythicPlus } from 'common/isMythicPlus';
+import { QualitativePerformance } from 'parser/ui/QualitativePerformance';
+import {
+  CastWindow,
+  DisintegrateWindowAnalysis,
+  PerWindowStat,
+} from '../components/DisintegrateWindowAnalysis';
+import { PerCastData, StackedBar } from 'interface/guide/components';
+import { AdditionalContent } from 'interface/guide/components/CastDetail';
+import { ChainClipStatus, DisintegrateCastAnalysis } from '../components/DisintegrateCastAnalysis';
 
 const { DISINTEGRATE } = SPELLS;
 const { DRAGONRAGE_TALENT } = TALENTS;
-
-const WINDOW_BUFFER = 500;
 
 interface ChainClipLogic {
   allowGoodClippingDragonrage: boolean;
@@ -49,6 +49,48 @@ interface ChainClipLogic {
   allowGoodClipping: boolean;
   thresholdEarlyChainTicks: number;
   thresholdClipTicks: number;
+  regularPerformance: PercentageThresholds;
+  dragonragePerformance: PercentageThresholds;
+  massDisintegratePerformance?: PercentageThresholds;
+}
+interface ThresholdInfo {
+  threshold?: number;
+  message: string;
+  performance: QualitativePerformance;
+}
+interface PercentageThresholds {
+  perfect: ThresholdInfo;
+  good?: ThresholdInfo;
+  ok: ThresholdInfo;
+  fail: ThresholdInfo;
+}
+interface TrackedCast {
+  //Mass Disintegrate
+  massDisintegrateTargets?: number;
+  massDisintegrateTicks?: number;
+  //Basic Stats
+  dragonRageActive: boolean;
+  maxTickCount: number;
+  tickCount: number;
+  mainTarget: string;
+  //Chaining/Clipping
+  preceedingCast?: number;
+  followingCast?: number;
+  spellId: number;
+  performance: QualitativePerformance;
+  reason: JSX.Element | string;
+  chainClipStatus: ChainClipStatus;
+  //Basic Cast Stuff
+  active: boolean;
+  timestamp: number;
+  end: number;
+}
+interface WindowData {
+  name: string;
+  start: number;
+  end: number;
+  windowEndedOrPushed: boolean;
+  casts?: TrackedCast[];
 }
 
 const SCALECOMMANDER_LOGIC: ChainClipLogic = {
@@ -58,6 +100,64 @@ const SCALECOMMANDER_LOGIC: ChainClipLogic = {
   allowGoodClipping: false,
   thresholdEarlyChainTicks: 1,
   thresholdClipTicks: 1,
+  regularPerformance: {
+    perfect: {
+      threshold: 1,
+      message: 'You cast all Disintegrates correctly.',
+      performance: QualitativePerformance.Perfect,
+    },
+    good: {
+      threshold: 0.95,
+      message: 'You cast most Disintegrates correctly.',
+      performance: QualitativePerformance.Good,
+    },
+    ok: {
+      threshold: 0.85,
+      message: "You lost a few ticks when you shouldn't have.",
+      performance: QualitativePerformance.Ok,
+    },
+    fail: {
+      threshold: 0.0,
+      message: "You lost a lot ticks when you shouldn't have.",
+      performance: QualitativePerformance.Fail,
+    },
+  },
+  dragonragePerformance: {
+    perfect: {
+      threshold: 1,
+      message: 'You cast all Disintegrates correctly.',
+      performance: QualitativePerformance.Perfect,
+    },
+    good: {
+      threshold: 0.95,
+      message: 'You cast most Disintegrates correctly.',
+      performance: QualitativePerformance.Good,
+    },
+    ok: {
+      threshold: 0.85,
+      message: "You lost a few ticks when you shouldn't have.",
+      performance: QualitativePerformance.Ok,
+    },
+    fail: {
+      threshold: 0.0,
+      message: "You lost a lot ticks when you shouldn't have.",
+      performance: QualitativePerformance.Fail,
+    },
+  },
+  massDisintegratePerformance: {
+    perfect: {
+      message: 'You cast all Mass Disintegrates correctly.',
+      performance: QualitativePerformance.Perfect,
+    },
+    ok: {
+      message: 'You lost some ticks, which is likely caused by mobs dying early.',
+      performance: QualitativePerformance.Ok,
+    },
+    fail: {
+      message: "You lost some ticks when you shouldn't have",
+      performance: QualitativePerformance.Fail,
+    },
+  },
 };
 const FLAMESHAPER_LOGIC: ChainClipLogic = {
   allowGoodClippingDragonrage: true,
@@ -66,27 +166,51 @@ const FLAMESHAPER_LOGIC: ChainClipLogic = {
   allowGoodClipping: true,
   thresholdEarlyChainTicks: 1,
   thresholdClipTicks: 1,
+  regularPerformance: {
+    perfect: {
+      threshold: 0.95,
+      message: 'You cast all Disintegrates correctly.',
+      performance: QualitativePerformance.Perfect,
+    },
+    good: {
+      threshold: 0.9,
+      message: 'You cast most Disintegrates correctly.',
+      performance: QualitativePerformance.Good,
+    },
+    ok: {
+      threshold: 0.8,
+      message: "You lost a few ticks when you shouldn't have.",
+      performance: QualitativePerformance.Ok,
+    },
+    fail: {
+      threshold: 0.0,
+      message: "You lost a lot ticks when you shouldn't have.",
+      performance: QualitativePerformance.Fail,
+    },
+  },
+  dragonragePerformance: {
+    perfect: {
+      threshold: 0.95,
+      message: 'You cast all Disintegrates correctly.',
+      performance: QualitativePerformance.Perfect,
+    },
+    good: {
+      threshold: 0.9,
+      message: 'You cast most Disintegrates correctly.',
+      performance: QualitativePerformance.Good,
+    },
+    ok: {
+      threshold: 0.8,
+      message: "You lost a few ticks when you shouldn't have.",
+      performance: QualitativePerformance.Ok,
+    },
+    fail: {
+      threshold: 0.0,
+      message: "You lost a lot ticks when you shouldn't have.",
+      performance: QualitativePerformance.Fail,
+    },
+  },
 };
-
-const defaultCastCounter = {
-  DisintCasts: 0,
-  DisintTicks: 0,
-  DragonrageTicks: 0,
-  DragonrageCasts: 0,
-  MassDisintCasts: 0,
-  MassDisintTicks: 0,
-  MassDisintTargets: 0,
-  MassDisintIntoDisChainTicks: 0, // This is here for one reason. Chaining Mass Dis into Disint will break the tick counters. This fixes that.
-};
-type CastCounter = typeof defaultCastCounter;
-
-const defaultWindowData = {
-  name: '',
-  start: 0,
-  end: 0,
-  windowEndedOrPushed: false,
-};
-type WindowData = typeof defaultWindowData;
 
 /**
  * Disintegrate is Devastation's ST spender, it is one of the primary focus points of your rotation.
@@ -104,7 +228,6 @@ type WindowData = typeof defaultWindowData;
  * Along with points pointing out good and bad casts, along with explanations.
  *
  */
-
 class Disintegrate extends Analyzer {
   /** Spells that you *can* clip with
    * Any other spell used to clip Disintegrate
@@ -143,41 +266,52 @@ class Disintegrate extends Analyzer {
   ticksPerDisintegrate = 0;
   ticksPerChainedDisintegrate = 0;
 
-  activeChainClipLogic = this.selectedCombatant.hasTalent(TALENTS.MASS_DISINTEGRATE_TALENT)
-    ? SCALECOMMANDER_LOGIC
-    : FLAMESHAPER_LOGIC;
+  isScalecommander = this.selectedCombatant.hasTalent(TALENTS.MASS_DISINTEGRATE_TALENT);
+  activeChainClipLogic = this.isScalecommander ? SCALECOMMANDER_LOGIC : FLAMESHAPER_LOGIC;
 
   isMythicPlus = isMythicPlus(this.owner.fight);
 
   inDragonRageWindow = false;
-  currentMainTarget = '';
-  currentRemainingTicks = 0;
-  isCurrentCastChained = false;
-  disintegrateClipSpell: CastEvent | BeginCastEvent | undefined = undefined;
 
-  isPreviousCastMassDisintegrate = false;
-  isCurrentCastMassDisintegrate = false;
+  private defaultCast: TrackedCast = {
+    spellId: 0,
+    mainTarget: 'self',
+    dragonRageActive: false,
+    maxTickCount: 0,
+    tickCount: 0,
+    active: false,
+    performance: QualitativePerformance.Fail,
+    chainClipStatus: ChainClipStatus.Cast,
+    reason: '',
+    timestamp: 0,
+    end: 0,
+  };
+  previousCast: TrackedCast = structuredClone(this.defaultCast);
+  activeCast: TrackedCast = structuredClone(this.defaultCast);
+  casts: TrackedCast[] = [];
 
-  currentCastCounter: CastCounter = structuredClone(defaultCastCounter);
-  totalCastCounter: CastCounter = structuredClone(defaultCastCounter);
-
-  windowData: WindowData = structuredClone(defaultWindowData);
+  defaultWindowData: WindowData = {
+    name: '',
+    start: 0,
+    end: 0,
+    windowEndedOrPushed: false,
+  };
+  windowData: WindowData = structuredClone(this.defaultWindowData);
+  windows: WindowData[] = [];
   pullData: WindowData[] = [];
   pullIndex = 0;
 
   graphData: GraphData[] = [];
   explanations: JSX.Element[] = [];
 
-  disintegrateTicksCounter: SpellTracker[] = [];
-  disintegrateCasts: SpellTracker[] = [];
-  massDisintegrateCasts: SpellTracker[] = [];
-  disintegrateChainCasts: SpellTracker[] = [];
-  disintegrateClips: SpellTracker[] = [];
-  problemPoints: SpellTracker[] = [];
-  dragonrageBuffCounter: SpellTracker[] = [];
-
   constructor(options: Options) {
     super(options);
+
+    // Setup
+    this.ticksPerDisintegrate = GetDisintegrateTicks(this.selectedCombatant).disintegrateTicks;
+    this.ticksPerChainedDisintegrate = GetDisintegrateTicks(
+      this.selectedCombatant,
+    ).disintegrateChainedTicks;
 
     this.addEventListener(
       Events.applybuff.by(SELECTED_PLAYER).spell(DRAGONRAGE_TALENT),
@@ -221,11 +355,6 @@ class Disintegrate extends Analyzer {
 
     this.addEventListener(Events.fightend, this.onFightEnd);
 
-    this.ticksPerDisintegrate = GetDisintegrateTicks(this.selectedCombatant).disintegrateTicks;
-    this.ticksPerChainedDisintegrate = GetDisintegrateTicks(
-      this.selectedCombatant,
-    ).disintegrateChainedTicks;
-
     if (this.isMythicPlus && this.owner.fight.dungeonPulls !== undefined) {
       this.owner.fight.dungeonPulls.forEach((dungeonPull) => {
         if (this.windowData.start !== 0) {
@@ -256,41 +385,20 @@ class Disintegrate extends Analyzer {
 
   /** Grab the spell we clipped with - this event always happens before the debuffRemove event
    * (Atleast for all the logs I've looked at so far) */
-  onGeneralCast(event: CastEvent | BeginCastEvent) {
-    if (this.currentRemainingTicks > 0) {
-      this.disintegrateClipSpell = event;
+  private onGeneralCast(event: CastEvent | BeginCastEvent) {
+    if (this.activeCast.tickCount > 0 && this.activeCast.end === 0) {
+      this.activeCast.followingCast = event.ability.guid;
     }
 
-    if (this.currentRemainingTicks === 0) this.finishRecordingWindow(event);
+    if (this.activeCast.active || this.isPullEndDungeon(event)) this.endCast(event);
   }
 
-  onApplyDragonrage(event: ApplyBuffEvent) {
-    if (!this.isMythicPlus) {
-      if (this.windowData.start !== 0) {
-        this.windowData.end = event.timestamp;
-        this.pushToGraphData(this.windowData);
-      }
-      this.windowData = {
-        start: event.timestamp,
-        end: 0,
-        windowEndedOrPushed: false,
-        name: 'Window',
-      };
-    }
-    this.dragonrageBuffCounter.push({
-      timestamp: event.timestamp,
-      count: this.ticksPerChainedDisintegrate,
-      tooltip: '',
-    });
+  private onApplyDragonrage(event: ApplyBuffEvent) {
+    if (!this.isMythicPlus) this.endWindow(event);
     this.inDragonRageWindow = true;
   }
 
-  onRemoveDragonrage(event: RemoveBuffEvent) {
-    this.dragonrageBuffCounter.push({
-      timestamp: event.timestamp,
-      count: 0,
-      tooltip: '',
-    });
+  private onRemoveDragonrage(event: RemoveBuffEvent) {
     this.inDragonRageWindow = false;
 
     if (!this.isMythicPlus) {
@@ -298,52 +406,42 @@ class Disintegrate extends Analyzer {
     }
   }
 
-  onDisintegrateTick(event: DamageEvent) {
+  private onDisintegrateTick(event: DamageEvent) {
     if (isMassDisintegrateTick(event)) {
-      this.currentCastCounter.MassDisintTicks += 1;
+      if (this.activeCast.massDisintegrateTicks !== undefined)
+        this.activeCast.massDisintegrateTicks += 1;
       return;
-    }
-
-    if (this.isCurrentCastMassDisintegrate) {
-      this.currentCastCounter.MassDisintTicks += 1;
-    } else {
-      this.currentCastCounter.DisintTicks += 1;
-      if (this.inDragonRageWindow) {
-        this.currentCastCounter.DragonrageTicks += 1;
-      }
     }
 
     // This should not happen but w/e
-    if (this.currentRemainingTicks === 0) {
+    if (this.activeCast.tickCount === 0) {
       return;
     }
-    this.currentRemainingTicks -= 1;
-
-    this.disintegrateTicksCounter.push({
-      timestamp: event.timestamp,
-      count: this.currentRemainingTicks,
-      tooltip: '',
-    });
+    this.activeCast.tickCount -= 1;
   }
 
-  onDisintegrateCast(event: CastEvent) {
-    if (this.currentRemainingTicks === 0) this.finishRecordingWindow(event);
-    const isMassDisintegrate = isFromMassDisintegrate(event);
-    this.isPreviousCastMassDisintegrate = this.isCurrentCastMassDisintegrate;
-    this.isCurrentCastMassDisintegrate = isMassDisintegrate;
+  private onDisintegrateCast(event: CastEvent) {
+    if (this.activeCast.tickCount > 0) {
+      this.activeCast.followingCast = isFromMassDisintegrate(event)
+        ? SPELLS.MASS_DISINTEGRATE_BUFF.id
+        : SPELLS.DISINTEGRATE.id;
+    }
+    if (this.activeCast.active || this.isPullEndDungeon(event)) this.endCast(event);
 
-    if (isMassDisintegrate) {
-      this.currentCastCounter.MassDisintTargets += getDisintegrateTargetCount(event);
-      this.currentCastCounter.MassDisintCasts += 1;
-    } else {
-      this.currentCastCounter.DisintCasts += 1;
-      if (this.inDragonRageWindow) {
-        this.currentCastCounter.DragonrageCasts += 1;
-      }
+    this.activeCast.active = true;
+    this.activeCast.timestamp = event.timestamp;
+    this.activeCast.dragonRageActive = this.inDragonRageWindow;
+    this.activeCast.spellId = isFromMassDisintegrate(event)
+      ? SPELLS.MASS_DISINTEGRATE_BUFF.id
+      : SPELLS.DISINTEGRATE.id;
+
+    if (this.isActiveCastMassDisintegrate()) {
+      this.activeCast.massDisintegrateTargets = getDisintegrateTargetCount(event);
+      this.activeCast.massDisintegrateTicks = 0;
     }
   }
 
-  onApplyDebuff(event: ApplyDebuffEvent) {
+  private onApplyDebuff(event: ApplyDebuffEvent) {
     if (isMassDisintegrateDebuff(event)) {
       return;
     }
@@ -354,610 +452,525 @@ class Disintegrate extends Analyzer {
       return;
     }
 
-    this.currentMainTarget = encodeEventTargetString(event);
+    this.activeCast.mainTarget = encodeEventTargetString(event);
+    this.activeCast.maxTickCount = this.ticksPerDisintegrate;
+    this.activeCast.tickCount = this.activeCast.maxTickCount;
 
-    this.currentRemainingTicks = this.ticksPerDisintegrate;
-    this.isCurrentCastChained = false;
-    this.disintegrateClipSpell = undefined;
-
-    this.disintegrateTicksCounter.push({
-      timestamp: event.timestamp,
-      count: this.currentRemainingTicks,
-      tooltip: '',
-    });
-
-    if (this.isCurrentCastMassDisintegrate) {
-      this.massDisintegrateCastInsert(event);
-    } else {
-      this.disintegrateCasts.push({
-        timestamp: event.timestamp,
-        count: this.currentRemainingTicks,
-        tooltip: 'Cast',
-      });
-    }
+    if (this.isActiveCastMassDisintegrate()) this.massDisintegrateSanityCheck(event);
   }
 
-  onRefreshDebuff(event: RefreshDebuffEvent | ApplyDebuffEvent) {
+  private onRefreshDebuff(event: RefreshDebuffEvent | ApplyDebuffEvent) {
     if (isMassDisintegrateDebuff(event)) {
       return;
     }
 
-    this.currentMainTarget = encodeEventTargetString(event);
-
-    // Fixes the edgecase where the last tick and the new cast fall on the same timestamp resulting in a fake refreshdebuff event.
-    if (this.currentRemainingTicks > 0) {
-      // Mass Disintegrate Checks
-      if (this.isCurrentCastMassDisintegrate) {
-        if (this.currentRemainingTicks > 2) {
-          this.problemPoints.push({
-            timestamp: event.timestamp,
-            count: this.currentRemainingTicks,
-            tooltip: 'Bad Chain, you clipped: ' + (this.currentRemainingTicks - 1) + ' tick(s)',
-          });
-        } else {
-          this.disintegrateChainCasts.push({
-            timestamp: event.timestamp,
-            count: this.currentRemainingTicks,
-            tooltip: 'Good Chain',
-          });
-        }
-      }
-      // Early Chain
-      else if (
-        (this.inDragonRageWindow &&
-          this.currentRemainingTicks >
-            this.activeChainClipLogic.thresholdEarlyChainTicksDragonrage) ||
-        (!this.inDragonRageWindow &&
-          this.currentRemainingTicks > this.activeChainClipLogic.thresholdEarlyChainTicks)
-      ) {
-        this.problemPoints.push({
-          timestamp: event.timestamp,
-          count: this.currentRemainingTicks,
-          tooltip:
-            'Bad Chain, you clipped: ' +
-            (this.currentRemainingTicks - 1) +
-            ' tick(s) ' +
-            `${this.inDragonRageWindow ? 'during Dragonrage' : 'outside Dragonrage'}`,
-        });
-      }
-      // Chained Mass Dis into Dis
-      else if (this.isPreviousCastMassDisintegrate) {
-        this.problemPoints.push({
-          timestamp: event.timestamp,
-          count: this.currentRemainingTicks,
-          tooltip: 'Bad Chain, chained Mass Disintegrate into Disintegrate',
-        });
-        this.currentCastCounter.MassDisintIntoDisChainTicks += 1;
-      }
-      // Good Chain
-      else
-        this.disintegrateChainCasts.push({
-          timestamp: event.timestamp,
-          count: this.currentRemainingTicks,
-          tooltip:
-            this.currentRemainingTicks >= 2
-              ? 'Good Chain, you clipped: ' + (this.currentRemainingTicks - 1) + ` tick(s)`
-              : 'Good Chain',
-        });
-
-      this.isCurrentCastChained = true;
-    }
-
+    this.activeCast.mainTarget = encodeEventTargetString(event);
     /** Chained Disintegrate moves over one tick from current cast (Pandemic) */
-    this.currentRemainingTicks =
-      this.ticksPerDisintegrate + Math.min(this.currentRemainingTicks, 1);
+    this.activeCast.maxTickCount =
+      this.ticksPerDisintegrate + Math.min(this.previousCast.tickCount, 1);
+    this.activeCast.tickCount = this.activeCast.maxTickCount;
+    this.activeCast.preceedingCast = this.previousCast.spellId;
 
-    this.disintegrateTicksCounter.push({
-      timestamp: event.timestamp,
-      count: this.currentRemainingTicks,
-    });
-
-    if (this.isCurrentCastMassDisintegrate) {
-      this.massDisintegrateCastInsert(event);
-    } else {
-      this.disintegrateCasts.push({
-        timestamp: event.timestamp,
-        count: this.currentRemainingTicks,
-        tooltip: 'Cast',
-      });
-    }
+    if (this.isActiveCastMassDisintegrate()) this.massDisintegrateSanityCheck(event);
   }
 
-  onRemoveDebuff(event: RemoveDebuffEvent) {
+  private onRemoveDebuff(event: RemoveDebuffEvent) {
     // This is a fake removal ignore it
     if (HasRelatedEvent(event, DISINTEGRATE_REMOVE_APPLY)) {
       return;
     }
 
-    if (this.currentMainTarget !== encodeEventTargetString(event)) {
+    this.activeCast.end = event.timestamp;
+
+    if (this.activeCast.mainTarget !== encodeEventTargetString(event)) {
       return;
     }
-
-    // Clipping related checks
-    if (this.disintegrateClipSpell) {
-      // Bad Clip - Too many ticks
-      if (
-        (this.inDragonRageWindow &&
-          this.currentRemainingTicks >
-            this.activeChainClipLogic.thresholdClipTicksDragonrage + 1) ||
-        (!this.inDragonRageWindow &&
-          this.currentRemainingTicks > this.activeChainClipLogic.thresholdClipTicks + 1)
-      ) {
-        this.problemPoints.push({
-          timestamp: event.timestamp,
-          count: this.currentRemainingTicks,
-          tooltip:
-            'Bad Clip, you clipped: ' +
-            this.currentRemainingTicks +
-            ' tick(s) ' +
-            `${this.inDragonRageWindow ? 'during Dragonrage' : 'outside Dragonrage'}` +
-            ' with: ' +
-            this.disintegrateClipSpell.ability.name,
-        });
-      }
-      // Good Clip - Correct Spell
-      else if (
-        (this.inDragonRageWindow &&
-          this.activeChainClipLogic.allowGoodClippingDragonrage &&
-          this.goodClipSpellIds.includes(this.disintegrateClipSpell.ability.guid)) ||
-        (!this.inDragonRageWindow &&
-          this.activeChainClipLogic.allowGoodClipping &&
-          this.goodClipSpellIds.includes(this.disintegrateClipSpell.ability.guid))
-      ) {
-        this.disintegrateClips.push({
-          timestamp: event.timestamp,
-          count: this.currentRemainingTicks,
-          tooltip:
-            'Good clip, you clipped: ' +
-            this.currentRemainingTicks +
-            ' tick(s) ' +
-            `${this.inDragonRageWindow ? 'during Dragonrage' : 'outside Dragonrage'}` +
-            ' with: ' +
-            this.disintegrateClipSpell.ability.name,
-        });
-      }
-      // Bad Clip - Wrong Spell
-      else {
-        this.problemPoints.push({
-          timestamp: event.timestamp,
-          count: this.currentRemainingTicks,
-          tooltip:
-            'Bad Clip, you clipped: ' +
-            this.currentRemainingTicks +
-            ' tick(s) ' +
-            `${this.inDragonRageWindow ? 'during Dragonrage' : 'outside Dragonrage'}` +
-            ' with: ' +
-            this.disintegrateClipSpell.ability.name,
-        });
-      }
-    }
-    // Cancelled Channel
-    else if (this.currentRemainingTicks > 1) {
-      this.problemPoints.push({
-        timestamp: event.timestamp,
-        count: this.currentRemainingTicks,
-        tooltip: 'Cancelled channel, losing: ' + this.currentRemainingTicks + ' tick(s)',
-      });
-    }
-
-    this.currentRemainingTicks = 0;
-    this.disintegrateClipSpell = undefined;
-
-    this.disintegrateTicksCounter.push({
-      timestamp: event.timestamp,
-      count: this.currentRemainingTicks,
-      tooltip: '',
-    });
   }
 
-  onFightEnd(event: FightEndEvent) {
+  private onFightEnd(event: FightEndEvent) {
     // Pushes remaining windows
     if (this.isMythicPlus) {
       if (!this.pullData[this.pullIndex].windowEndedOrPushed) {
         this.pullData[this.pullIndex].end = event.timestamp;
-        this.pushToGraphData(this.pullData[this.pullIndex]);
+        this.endWindow(event);
       }
     } else {
-      this.windowData.end = event.timestamp;
-      this.pushToGraphData(this.windowData);
+      this.endWindow(event);
     }
-
-    // Sanity Checks
-    if (
-      this.totalCastCounter.MassDisintTicks >
-      this.totalCastCounter.MassDisintTargets * this.ticksPerDisintegrate
-    ) {
-      this.addDebugAnnotation(event, {
-        color: BadColor,
-        summary: `More Mass Disintegrate Ticks than possible. (${this.totalCastCounter.MassDisintTicks}/${this.totalCastCounter.MassDisintTargets * this.ticksPerDisintegrate}). See other annotations for a likely cause`,
-      });
-    }
+    this.windows.forEach((w) => {
+      if (w.casts) w.casts = this.RateCasts(w.casts);
+    });
   }
 
-  private finishRecordingWindow(event: CastEvent | BeginCastEvent | ApplyDebuffEvent) {
-    // Check if the pull/dragonrage window has ended
-    if (!this.isMythicPlus && this.windowData.windowEndedOrPushed) {
-      this.windowData.end = event.timestamp;
-      this.pushToGraphData(this.windowData);
+  private endCast(event: CastEvent | BeginCastEvent | ApplyDebuffEvent) {
+    let pushed = false;
+    if (!this.activeCast.dragonRageActive) {
+      this.checkRecordingWindowEnd(event);
+      pushed = true;
+    }
+    if (this.activeCast.active) this.casts.push(this.activeCast);
+    this.previousCast = this.activeCast;
+    this.activeCast = structuredClone(this.defaultCast);
+    if (!pushed) this.checkRecordingWindowEnd(event);
+  }
+
+  private endWindow(event: AnyEvent) {
+    if (!this.isMythicPlus) {
+      if (this.windowData.start !== 0) {
+        this.windowData.end = event.timestamp;
+        this.windowData.casts = this.casts;
+        this.windowData.windowEndedOrPushed = true;
+        this.windows.push(this.windowData);
+      }
       this.windowData = {
         start: event.timestamp,
         end: 0,
         windowEndedOrPushed: false,
         name: 'Window',
       };
-    } else if (
-      this.isMythicPlus &&
-      this.pullIndex < this.pullData.length - 1 &&
-      event.timestamp > this.pullData[this.pullIndex + 1].start
-    ) {
-      this.pullData[this.pullIndex].end = event.timestamp;
-      if (!this.pullData[this.pullIndex].windowEndedOrPushed)
-        this.pushToGraphData(this.pullData[this.pullIndex]);
-      // Pulls don't care if Dragonrage is still running so we need to push another "start" for the graph to show the window
-      if (this.inDragonRageWindow) {
-        this.dragonrageBuffCounter.push({
-          timestamp: this.pullData[this.pullIndex + 1].start - WINDOW_BUFFER,
-          count: this.ticksPerChainedDisintegrate,
-          tooltip: '',
-        });
-      }
-      this.pullIndex++;
+      this.casts = [];
+    } else {
+      this.pullData[this.pullIndex].casts = this.casts;
+      this.pullData[this.pullIndex].windowEndedOrPushed = true;
+      this.windows.push(this.pullData[this.pullIndex]);
     }
   }
 
-  private massDisintegrateCastInsert(event: ApplyDebuffEvent | RefreshDebuffEvent) {
-    const castEvent = getDisintegrateCast(event);
-    if (castEvent !== undefined) {
-      const targets = getDisintegrateTargetCount(castEvent);
+  private checkRecordingWindowEnd(event: AnyEvent) {
+    // Check if the pull/dragonrage window has ended
+    if (!this.isMythicPlus && this.windowData.windowEndedOrPushed) {
+      this.endWindow(event);
+    } else if (this.isPullEndDungeon(event)) {
+      this.pullData[this.pullIndex].end = event.timestamp;
+      if (!this.pullData[this.pullIndex].windowEndedOrPushed) this.endWindow(event);
+      this.pullIndex++;
+      this.casts = [];
+    }
+  }
 
-      this.massDisintegrateCasts.push({
-        timestamp: event.timestamp,
-        count: this.currentRemainingTicks,
-        tooltip: `Mass Disintegrate Cast: ${targets} target(s)`,
-      });
-    } else {
-      this.massDisintegrateCasts.push({
-        timestamp: event.timestamp,
-        count: this.currentRemainingTicks,
-        tooltip: `Mass Disintegrate Cast`,
-      });
+  private isPullEndDungeon(event: AnyEvent) {
+    return (
+      this.isMythicPlus &&
+      this.pullIndex < this.pullData.length - 1 &&
+      event.timestamp > this.pullData[this.pullIndex + 1].start
+    );
+  }
+
+  private isActiveCastMassDisintegrate(): boolean {
+    return this.activeCast.spellId === SPELLS.MASS_DISINTEGRATE_BUFF.id;
+  }
+
+  private RateCasts(casts: TrackedCast[]): TrackedCast[] {
+    casts.forEach((cast, idx) => {
+      if (
+        cast.followingCast === SPELLS.MASS_DISINTEGRATE_BUFF.id ||
+        cast.followingCast === SPELLS.DISINTEGRATE.id
+      ) {
+        // Cast has been chained
+        if (cast.followingCast != cast.spellId) {
+          cast.reason = 'Bad Chain: Chained Mass Disintegrate into Disintegrate';
+        } else if (idx + 1 < casts.length && cast.mainTarget != casts[idx + 1].mainTarget) {
+          cast.reason = 'Bad Chain: Swapped Targets';
+        } else if (
+          (cast.tickCount > this.activeChainClipLogic.thresholdEarlyChainTicks &&
+            cast.spellId != SPELLS.MASS_DISINTEGRATE_BUFF.id) ||
+          (cast.dragonRageActive &&
+            cast.tickCount > this.activeChainClipLogic.thresholdEarlyChainTicksDragonrage &&
+            cast.spellId != SPELLS.MASS_DISINTEGRATE_BUFF.id) ||
+          (cast.tickCount > 1 && cast.spellId != SPELLS.MASS_DISINTEGRATE_BUFF.id)
+        ) {
+          cast.reason = `Bad Chain: Chained too early, clipping ${cast.tickCount - 1} tick(s).`;
+        } else {
+          cast.performance = QualitativePerformance.Good;
+          cast.reason = 'Good Chain';
+        }
+        cast.chainClipStatus = ChainClipStatus.Chained;
+      } else if (cast.followingCast && cast.tickCount >= 1) {
+        // Cast has been clipped
+        if (
+          ((this.activeChainClipLogic.allowGoodClipping &&
+            cast.tickCount <= this.activeChainClipLogic.thresholdClipTicksDragonrage) ||
+            (this.activeChainClipLogic.allowGoodClippingDragonrage &&
+              cast.tickCount <= this.activeChainClipLogic.thresholdClipTicksDragonrage &&
+              cast.dragonRageActive)) &&
+          this.goodClipSpellIds.includes(cast.followingCast) &&
+          cast.spellId != SPELLS.MASS_DISINTEGRATE_BUFF.id
+        ) {
+          cast.performance = QualitativePerformance.Perfect;
+          cast.reason = (
+            <>
+              Perfect Clip: Clipped with <SpellLink spell={cast.followingCast} />
+            </>
+          );
+        } else if (
+          this.isScalecommander &&
+          cast.tickCount === 1 &&
+          this.goodClipSpellIds.includes(cast.followingCast) &&
+          cast.spellId != SPELLS.MASS_DISINTEGRATE_BUFF.id
+        ) {
+          // Checking target counts is a massive pain so we just add a general disclaimer and let people analyze it themselves.
+          // Eventually I will try to add a more "sophisticated" solution.
+          cast.performance = QualitativePerformance.Ok;
+          cast.reason = (
+            <>
+              Ok Clip: Clipped {cast.tickCount} tick(s) with{' '}
+              <SpellLink spell={cast.followingCast} />.
+              {this.isScalecommander &&
+                ' If target count was either 3 or 4 then it was GOOD else it was BAD.'}
+            </>
+          );
+        } else {
+          cast.reason = (
+            <>
+              Bad Clip: Clipped {cast.tickCount} tick(s) with{' '}
+              <SpellLink spell={cast.followingCast} />
+            </>
+          );
+        }
+        cast.chainClipStatus = ChainClipStatus.Clipped;
+      } else if (cast.tickCount >= 1) {
+        cast.performance = QualitativePerformance.Fail;
+        cast.reason = "Cancel: Don't cancel Disintegrate early.";
+        cast.chainClipStatus = ChainClipStatus.Cancelled;
+      } else {
+        cast.performance = QualitativePerformance.Good;
+        cast.reason = 'Good Cast';
+      }
+    });
+    return casts;
+  }
+
+  private massDisintegrateSanityCheck(event: ApplyDebuffEvent | RefreshDebuffEvent) {
+    const castEvent = getDisintegrateCast(event);
+    if (castEvent === undefined)
       this.addDebugAnnotation(event, {
         color: BadColor,
         summary:
           'Found no targets for Mass Disintegrate. Known to be caused by instance recycling (Two Mobs in the log have the same ID)',
       });
-    }
   }
 
-  /** Generate graph data and clear all trackers for next window.*/
-  pushToGraphData(windowData: WindowData) {
-    windowData.windowEndedOrPushed = true;
+  private generateCastDistribution(casts: TrackedCast[]): AdditionalContent {
+    let disintegrateCasts = 0,
+      massDisintegrateCasts = 0;
+    casts.forEach((c) => {
+      if (c.massDisintegrateTicks === undefined) disintegrateCasts++;
+      else massDisintegrateCasts++;
+    });
 
-    /** Create our dataSeries*/
-    const dataSeries: DataSeries[] = [
-      {
-        spellTracker: this.dragonrageBuffCounter,
-        type: 'area',
-        color: '#CCCCCC',
-        label: 'Dragonrage',
-      },
-      {
-        spellTracker: this.disintegrateTicksCounter,
-        type: 'line',
-        color: '#4C78A8',
-        label: 'Disintegrate Ticks',
-      },
-      {
-        spellTracker: this.disintegrateCasts,
-        type: 'point',
-        color: '#2ecc71',
-        label: 'Disintegrate Casts',
-      },
-      {
-        spellTracker: this.massDisintegrateCasts,
-        type: 'point',
-        color: '#aa774f',
-        label: 'Mass Disintegrate Casts',
-      },
-      {
-        spellTracker: this.disintegrateChainCasts,
-        type: 'point',
-        color: 'orange',
-        label: 'Chain Casts',
-      },
-      {
-        spellTracker: this.disintegrateClips,
-        type: 'point',
-        color: '#9b59b6',
-        label: 'Clips',
-      },
-      {
-        spellTracker: this.problemPoints,
-        type: 'point',
-        color: 'red',
-        label: 'Problem Points',
-      },
-    ];
-
-    const clampedDisintTicks = Math.min(
-      this.currentCastCounter.DisintTicks - this.currentCastCounter.MassDisintIntoDisChainTicks,
-      this.currentCastCounter.DisintCasts * this.ticksPerDisintegrate,
-    );
-    const clampedMassDisintTicks = Math.min(
-      this.currentCastCounter.MassDisintTicks,
-      this.currentCastCounter.MassDisintTargets * this.ticksPerDisintegrate,
-    );
-
-    /** If no Disintegrates were used push an empty div instead of nothing to preserve formatting */
-    const content =
-      this.disintegrateTicksCounter.length === 0 ? (
-        <div></div>
-      ) : (
-        <>
-          <table className="graph-explanations">
-            <tbody>
-              <tr>
-                <td>
-                  <strong>Summary</strong>
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <SpellLink spell={SPELLS.DISINTEGRATE} /> Casts
-                </td>
-                <td>{this.currentCastCounter.DisintCasts} cast(s)</td>
-              </tr>
-              {this.currentCastCounter.MassDisintCasts > 0 && (
-                <tr>
-                  <td>
-                    <SpellLink spell={SPELLS.MASS_DISINTEGRATE_BUFF} /> Casts
-                  </td>
-                  <td>{this.currentCastCounter.MassDisintCasts} cast(s)</td>
-                </tr>
-              )}
-              {this.disintegrateChainCasts.length > 0 && (
-                <tr>
-                  <td>Chained Casts</td>
-                  <td>{this.disintegrateChainCasts.length} chain(s)</td>
-                </tr>
-              )}
-              {this.disintegrateClips.length > 0 && (
-                <tr>
-                  <td>Clipped Casts</td>
-                  <td>{this.disintegrateClips.length} clip(s)</td>
-                </tr>
-              )}
-              {this.problemPoints.length > 0 && (
-                <tr>
-                  <td>Problem Points</td>
-                  <td>{this.problemPoints.length} problem(s)</td>
-                </tr>
-              )}
-            </tbody>
-            <tbody>
-              <tr>
-                <td>
-                  <strong>Tick Usage</strong>
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <SpellLink spell={SPELLS.DISINTEGRATE} />
-                </td>
-                <td>
-                  {clampedDisintTicks}/
-                  {this.currentCastCounter.DisintCasts * this.ticksPerDisintegrate}
-                </td>
-                <td>
-                  <PassFailBar
-                    pass={clampedDisintTicks}
-                    total={this.currentCastCounter.DisintCasts * this.ticksPerDisintegrate}
-                  />
-                </td>
-              </tr>
-              {this.currentCastCounter.MassDisintTicks > 0 && (
-                <tr>
-                  <td>
-                    <SpellLink spell={SPELLS.MASS_DISINTEGRATE_BUFF} />
-                  </td>
-                  {clampedMassDisintTicks <
-                  this.currentCastCounter.MassDisintTargets * this.ticksPerDisintegrate ? (
-                    <td>
-                      <TooltipElement
-                        content={
-                          <>
-                            Losing ticks on <SpellLink spell={SPELLS.MASS_DISINTEGRATE_BUFF} />,
-                            despite having no problem points, might be caused by mobs dying, which
-                            is unavoidable.
-                          </>
-                        }
-                      >
-                        {clampedMassDisintTicks}/
-                        {this.currentCastCounter.MassDisintTargets * this.ticksPerDisintegrate}
-                      </TooltipElement>
-                    </td>
-                  ) : (
-                    <>
-                      {clampedMassDisintTicks}/
-                      {this.currentCastCounter.MassDisintTargets * this.ticksPerDisintegrate}
-                    </>
-                  )}
-                  <td>
-                    <PassFailBar
-                      pass={clampedMassDisintTicks}
-                      total={this.currentCastCounter.MassDisintTargets * this.ticksPerDisintegrate}
-                    />
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </>
-      );
-    this.explanations.push(content);
-
-    const newGraphData = generateGraphData(
-      dataSeries,
-      windowData.start - WINDOW_BUFFER,
-      windowData.end + WINDOW_BUFFER,
-      windowData.name,
-      this.disintegrateTicksCounter.length === 0 ? (
-        <div>
-          You didn't use <SpellLink spell={DISINTEGRATE} />
-        </div>
-      ) : undefined,
-    );
-    this.graphData.push(newGraphData);
-
-    this.totalCastCounter.DisintCasts += this.currentCastCounter.DisintCasts;
-    this.totalCastCounter.DisintTicks += this.currentCastCounter.DisintTicks;
-    this.totalCastCounter.DragonrageCasts += this.currentCastCounter.DragonrageCasts;
-    this.totalCastCounter.DragonrageTicks += this.currentCastCounter.DragonrageTicks;
-    this.totalCastCounter.MassDisintCasts += this.currentCastCounter.MassDisintCasts;
-    this.totalCastCounter.MassDisintTicks += this.currentCastCounter.MassDisintTicks;
-    this.totalCastCounter.MassDisintTargets += this.currentCastCounter.MassDisintTargets;
-    this.totalCastCounter.MassDisintIntoDisChainTicks +=
-      this.currentCastCounter.MassDisintIntoDisChainTicks;
-
-    this.currentCastCounter = structuredClone(defaultCastCounter);
-
-    this.disintegrateTicksCounter = [];
-    this.disintegrateCasts = [];
-    this.massDisintegrateCasts = [];
-    this.disintegrateChainCasts = [];
-    this.disintegrateClips = [];
-    this.problemPoints = [];
-    this.dragonrageBuffCounter = [];
+    return {
+      title: 'Cast Distribution',
+      content: (
+        <StackedBar
+          segments={[
+            {
+              label: 'Disintegrate',
+              value: disintegrateCasts,
+              color: 'hsl(180, 70%, 55%)',
+              tooltip: (
+                <>
+                  {disintegrateCasts} <SpellLink spell={SPELLS.DISINTEGRATE} /> cast.
+                </>
+              ),
+            },
+            {
+              label: 'Mass Disintegrate',
+              value: massDisintegrateCasts,
+              color: 'hsl(220, 70%, 55%)',
+              tooltip: (
+                <>
+                  {massDisintegrateCasts} <SpellLink spell={SPELLS.MASS_DISINTEGRATE_BUFF} /> cast.
+                </>
+              ),
+            },
+          ]}
+        />
+      ),
+    };
   }
+  private generateChainDistribution(trackedCasts: TrackedCast[]): AdditionalContent {
+    let chains = 0,
+      clips = 0,
+      casts = 0;
+    trackedCasts.forEach((cast) => {
+      if (cast.chainClipStatus === ChainClipStatus.Chained) chains++;
+      else if (cast.chainClipStatus === ChainClipStatus.Clipped) clips++;
+      else casts++;
+    });
 
-  /** Returns tick data for the entire fight */
-  get tickData() {
-    const regularTicks = this.totalCastCounter.DisintTicks - this.totalCastCounter.DragonrageTicks;
-    const totalPossibleRegularTicks =
-      (this.totalCastCounter.DisintCasts - this.totalCastCounter.DragonrageCasts) *
-      this.ticksPerDisintegrate;
-    const dragonRageTicks = this.totalCastCounter.DragonrageTicks;
-    const totalPossibleDragonRageTicks =
-      this.totalCastCounter.DragonrageCasts * this.ticksPerDisintegrate;
+    return {
+      title: 'Chain Distribution',
+      content: (
+        <StackedBar
+          segments={[
+            {
+              label: 'Chains',
+              value: chains,
+              color: 'hsl(180, 70%, 55%)',
+              tooltip: <>{chains} casts chained.</>,
+            },
+            {
+              label: 'Clips',
+              value: clips,
+              color: 'hsl(200, 70%, 55%)',
+              tooltip: <>{clips} casts clipped early.</>,
+            },
+            {
+              label: 'Casts',
+              value: casts,
+              color: 'hsl(220, 70%, 55%)',
+              tooltip: <>{casts} casts cast fully.</>,
+            },
+          ]}
+        />
+      ),
+    };
+  }
+  private generateDisintegrateCastStats(casts: TrackedCast[]) {
+    const regularTicks = { actual: 0, total: 0 },
+      dragonRageTicks = { actual: 0, total: 0 },
+      massDisintegrateTicks = { actual: 0, total: 0 },
+      massDisintegrateTargets = { targets: 0, casts: 0 };
 
-    const totalPossibleMassDisintegrateTicks =
-      this.totalCastCounter.MassDisintTargets * this.ticksPerDisintegrate;
-
-    const massDisintTicks = Math.min(
-      this.totalCastCounter.MassDisintTicks,
-      totalPossibleMassDisintegrateTicks,
-    );
+    casts.forEach((cast) => {
+      if (cast.massDisintegrateTargets) {
+        regularTicks.actual += cast.massDisintegrateTicks! + cast.maxTickCount - cast.tickCount;
+        regularTicks.total += cast.massDisintegrateTargets * this.ticksPerDisintegrate;
+        massDisintegrateTargets.targets += cast.massDisintegrateTargets;
+        massDisintegrateTargets.casts++;
+      } else if (cast.dragonRageActive) {
+        dragonRageTicks.actual += cast.maxTickCount - cast.tickCount;
+        dragonRageTicks.total += this.ticksPerDisintegrate;
+        if (cast.preceedingCast === SPELLS.MASS_DISINTEGRATE_BUFF.id) {
+          dragonRageTicks.actual--;
+        }
+      } else {
+        regularTicks.actual += cast.maxTickCount - cast.tickCount;
+        regularTicks.total += this.ticksPerDisintegrate;
+        if (cast.preceedingCast === SPELLS.MASS_DISINTEGRATE_BUFF.id) {
+          regularTicks.actual--;
+        }
+      }
+    });
 
     return {
       regularTicks,
-      totalPossibleRegularTicks,
-      regularTickRatio: regularTicks / totalPossibleRegularTicks,
       dragonRageTicks,
-      totalPossibleDragonRageTicks,
-      dragonRageTickRatio: dragonRageTicks / totalPossibleDragonRageTicks,
-      massDisintegrateTicks: massDisintTicks,
-      totalPossibleMassDisintegrateTicks,
+      massDisintegrateTicks,
+      massDisintegrateTargets,
+    };
+  }
+  private generateWindowStats(casts: TrackedCast[]): PerWindowStat[] {
+    const stats = [];
+    const castStats = this.generateDisintegrateCastStats(casts);
+
+    if (castStats.regularTicks.total > 0) {
+      const rating = this.resolveRegularTickPerformance(
+        castStats.regularTicks.actual,
+        castStats.regularTicks.total,
+      );
+      stats.push({
+        label: 'Disintegrate Ticks',
+        value: `${castStats.regularTicks.actual}/${castStats.regularTicks.total}`,
+        performance: rating.performance,
+        tooltip: rating.message,
+      });
+    }
+    if (castStats.dragonRageTicks.total > 0) {
+      const rating = this.resolveDragonRageTickPerformance(
+        castStats.dragonRageTicks.actual,
+        castStats.dragonRageTicks.total,
+      );
+      stats.push({
+        label: 'Dragonrage Disintegrate Ticks',
+        value: `${castStats.dragonRageTicks.actual}/${castStats.dragonRageTicks.total}`,
+        performance: rating.performance,
+        tooltip: rating.message,
+      });
+    }
+    if (castStats.massDisintegrateTicks.total > 0) {
+      const rating = this.resolveMassDisintegrateTickPerformance(
+        castStats.massDisintegrateTicks.actual,
+        castStats.massDisintegrateTicks.total,
+        castStats.massDisintegrateTargets.targets,
+        castStats.massDisintegrateTargets.casts,
+      );
+      stats.push({
+        label: 'Mass Disintegrate Ticks',
+        value: `${castStats.massDisintegrateTicks.actual}/${castStats.massDisintegrateTicks.total}`,
+        performance: rating.performance,
+        tooltip: rating.message,
+      });
+    }
+
+    return stats;
+  }
+  private resolveRegularTickPerformance(actualTicks: number, totalTicks: number): ThresholdInfo {
+    return this.resolvePerformanceBase(
+      actualTicks,
+      totalTicks,
+      this.activeChainClipLogic.regularPerformance,
+    );
+  }
+  private resolveDragonRageTickPerformance(actualTicks: number, totalTicks: number): ThresholdInfo {
+    return this.resolvePerformanceBase(
+      actualTicks,
+      totalTicks,
+      this.activeChainClipLogic.dragonragePerformance,
+    );
+  }
+  private resolvePerformanceBase(
+    actualTicks: number,
+    totalTicks: number,
+    thresholds: PercentageThresholds,
+  ): ThresholdInfo {
+    const percentage = actualTicks / totalTicks;
+    const performanceThresholds: ThresholdInfo[] = Object.values(thresholds);
+    for (const pt of performanceThresholds) {
+      if (pt.threshold && percentage >= pt.threshold) {
+        return pt;
+      }
+    }
+    return thresholds.fail;
+  }
+  private resolveMassDisintegrateTickPerformance(
+    actualTicks: number,
+    totalTicks: number,
+    targets: number,
+    casts: number,
+  ): ThresholdInfo {
+    if (!this.activeChainClipLogic.massDisintegratePerformance)
+      return {
+        message:
+          'You somehow managed to cast a Mass Disintegrate as Flameshaper. Congratulations ?',
+        performance: QualitativePerformance.Perfect,
+      };
+    return actualTicks === totalTicks
+      ? this.activeChainClipLogic.massDisintegratePerformance.perfect
+      : targets / casts > 1
+        ? this.activeChainClipLogic.massDisintegratePerformance.ok
+        : this.activeChainClipLogic.massDisintegratePerformance.fail;
+  }
+
+  private generateTotalPerformance(stats: PerWindowStat[]): QualitativePerformance {
+    let totalPerformanceRatio = 0;
+    stats.forEach((stat) => {
+      switch (stat.performance) {
+        case QualitativePerformance.Perfect:
+          totalPerformanceRatio += 3;
+          break;
+        case QualitativePerformance.Good:
+          totalPerformanceRatio += 2;
+          break;
+        case QualitativePerformance.Ok:
+          totalPerformanceRatio += 1;
+          break;
+      }
+    });
+    totalPerformanceRatio = Math.floor(totalPerformanceRatio / stats.length);
+
+    switch (totalPerformanceRatio) {
+      case 3:
+        return QualitativePerformance.Perfect;
+      case 2:
+        return QualitativePerformance.Good;
+      case 1:
+        return QualitativePerformance.Ok;
+      default:
+        return QualitativePerformance.Fail;
+    }
+  }
+  /** Returns tick data for the entire fight */
+  get tickData() {
+    let casts: TrackedCast[] = [];
+    this.windows.forEach((window) => {
+      if (window.casts) {
+        casts = casts.concat(window.casts);
+      }
+    });
+    const castStats = this.generateDisintegrateCastStats(casts);
+    return {
+      regularTicks: castStats.regularTicks.actual,
+      totalPossibleRegularTicks: castStats.regularTicks.total,
+      regularTickPerformance: this.resolveRegularTickPerformance(
+        castStats.regularTicks.actual,
+        castStats.regularTicks.total,
+      ).performance,
+      dragonRageTicks: castStats.dragonRageTicks.actual,
+      totalPossibleDragonRageTicks: castStats.dragonRageTicks.total,
+      dragonRageTickPerformance: this.resolveDragonRageTickPerformance(
+        castStats.dragonRageTicks.actual,
+        castStats.dragonRageTicks.total,
+      ).performance,
+      massDisintegrateTicks: castStats.massDisintegrateTicks.actual,
+      totalPossibleMassDisintegrateTicks: castStats.massDisintegrateTicks.total,
+      massDisintegrateTickPerformance: this.resolveMassDisintegrateTickPerformance(
+        castStats.massDisintegrateTicks.actual,
+        castStats.massDisintegrateTicks.total,
+        castStats.massDisintegrateTargets.targets,
+        castStats.massDisintegrateTargets.casts,
+      ).performance,
     };
   }
 
   /** Evaluate individual disintegrate casts */
   guideSubSection(): JSX.Element | null {
-    /**
-     * Don't show graph if we don't have anything to show
-     */
-    if (!this.active || this.graphData.length === 0) {
-      return null;
-    }
+    const windowData: CastWindow[] = [];
+
+    this.windows.forEach((w) => {
+      const disintegrateCasts: PerCastData[] = [];
+      const windowStart = this.owner.formatTimestamp(w.start);
+      const windowEnd = this.owner.formatTimestamp(w.end);
+      if (w.casts) {
+        w.casts.forEach((c) => {
+          const timestamp = this.owner.formatTimestamp(c.timestamp);
+          disintegrateCasts.push({
+            performance: c.performance,
+            timestamp: `${timestamp}`,
+            stats: [],
+            additionalContent: {
+              content: (
+                <DisintegrateCastAnalysis
+                  cast={{
+                    cast: c.spellId,
+                    chainClipStatus: c.chainClipStatus,
+                    performance: c.performance,
+                    precedingCast: c.preceedingCast,
+                    followingCast: c.followingCast,
+                    dragonRageActive: c.dragonRageActive,
+                  }}
+                />
+              ),
+            },
+            details: c.reason,
+            tooltip: `@ ${timestamp}`,
+          });
+        });
+
+        const additionalContent = [];
+
+        if (w.casts.find((c) => c.massDisintegrateTicks !== undefined))
+          additionalContent.push(this.generateCastDistribution(w.casts));
+        additionalContent.push(this.generateChainDistribution(w.casts));
+
+        const stats = this.generateWindowStats(w.casts);
+
+        windowData.push({
+          name: w.name,
+          start: windowStart,
+          end: windowEnd,
+          casts: disintegrateCasts,
+          stats: stats,
+          additionalContent: additionalContent,
+          performance: this.generateTotalPerformance(stats),
+        });
+      }
+    });
 
     return (
-      <SubSection title="Cast Analysis">
-        <div>
-          <p>
-            For further analysis, use the graph below to deep dive into your{' '}
-            <SpellLink spell={DISINTEGRATE} /> casts.{' '}
-            {this.isMythicPlus ? (
-              <>The windows of casts are seperated into boss pulls.</>
-            ) : (
-              <>
-                The windows of casts are seperated into Dragonrage windows and the time between
-                them.
-              </>
-            )}
-          </p>
-          <table>
-            <tbody>
-              <tr>
-                <td width={150}>
-                  <strong>Legend </strong>
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <span style={{ backgroundColor: '#2ecc71', color: 'Black', padding: '0 3px' }}>
-                    Green
-                  </span>
-                </td>
-                <td>Disintegrate Cast</td>
-              </tr>
-              {this.selectedCombatant.hasTalent(TALENTS.MASS_DISINTEGRATE_TALENT) && (
-                <tr>
-                  <td>
-                    <span style={{ backgroundColor: '#aa774f', color: 'White', padding: '0 3px' }}>
-                      Brown
-                    </span>
-                  </td>
-                  <td>Mass Disintegrate Cast</td>
-                </tr>
-              )}
-              <tr>
-                <td>
-                  <span style={{ backgroundColor: 'orange', color: 'Black', padding: '0 3px' }}>
-                    Orange
-                  </span>
-                </td>
-                <td>Chained Casts</td>
-              </tr>
-              <tr>
-                <td>
-                  <span style={{ backgroundColor: '#9b59b6', color: 'White', padding: '0 3px' }}>
-                    Purple
-                  </span>
-                </td>
-                <td>Clipped Casts</td>
-              </tr>
-              <tr>
-                <td>
-                  <span style={{ backgroundColor: 'red', color: 'White', padding: '0 3px' }}>
-                    Red
-                  </span>
-                </td>
-                <td>Problem Points</td>
-              </tr>
-              <tr>
-                <td>
-                  <span style={{ backgroundColor: 'white', color: 'Black', padding: '0 3px' }}>
-                    White Background
-                  </span>
-                </td>
-                <td>Dragonrage Windows</td>
-              </tr>
-            </tbody>
-          </table>
-          <b>
-            <InformationIcon /> Mouseover each point on the graph for more detailed
-            explanations.{' '}
-          </b>
-        </div>
-        <ExplanationGraph
-          fightStartTime={this.owner.fight.start_time}
-          fightEndTime={this.owner.fight.end_time}
-          graphData={this.graphData}
-          yAxisName="Remaining Ticks"
-          explanations={this.explanations}
-          noLegend={true}
-          scrollThresholdOverride={30000}
-        />
-      </SubSection>
+      <>
+        <DisintegrateWindowAnalysis windows={windowData} title="Cast Window Analysis" />
+      </>
     );
   }
 }

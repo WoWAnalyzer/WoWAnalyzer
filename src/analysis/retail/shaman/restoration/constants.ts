@@ -42,6 +42,8 @@ export enum EVENT_LINKS {
 
   livelyTotemsOrigin = 'livelyTotemsOrigin',
   livelyTotemsChainHealCast = 'livelyTotemsChainHealCast',
+  livelyTotemsBeginCastOrigin = 'livelyTotemsBeginCastOrigin',
+  livelyTotemsChainHealBeginCast = 'livelyTotemsChainHealBeginCast',
 
   APPLIED_HEAL = 'AppliedHeal',
 
@@ -83,6 +85,9 @@ export const healingIncreases = {
   DELUGE_HEALING_INCREASE: 0.15,
   EARTHEN_HARMONY_HEALING_INCREASE: 1.5,
   EARTHEN_HARMONY_DAMAGE_REDUCTION: 0.03,
+  EARTHWEAVER_HEALING_INCREASE: 0.4,
+  THERAZANES_RESILIENCE_HEALING_INCREASE: 0.15,
+  EARTHEN_COMMUNION_HEALING_INCREASE: 0.25,
   OVERSURGE_INCREASE: 1.5,
   PULSE_CAPACITOR_INCREASE: 0.1,
   AMPLIFICATION_CORE_HEALING_INCREASE: 0.03,
@@ -96,7 +101,6 @@ export const healingIncreases = {
 
 // max HP increases
 export const ANCESTRAL_VIGOR_INCREASED_MAX_HEALTH = 0.1;
-export const DOWNPOUR_INCREASED_MAX_HEALTH = 0.1;
 export const PRIMORDIAL_BOND_MAX_HP_INCREASE = 0.15;
 
 // base targets & target increases
@@ -129,6 +133,12 @@ export const SPELL_DURATIONS = {
 } as const;
 
 // mana saves
+export const ASCENDANCE_MANA_REDUCTION = 0.25;
+export const CURRENT_CONTROL_MANA_REDUCTION = 0.15;
+export const CURRENT_CONTROL_AFFECTED_SPELLS: number[] = [
+  SPELLS.HEALING_WAVE.id,
+  TALENTS.CHAIN_HEAL_TALENT.id,
+];
 export const MANA_REGENERATION_PER_SECOND = 2000;
 export const WATER_SHIELD_MANA_REGENERATION_PER_SECOND = 142.8;
 export const RESURGENCE_SPELLS = {

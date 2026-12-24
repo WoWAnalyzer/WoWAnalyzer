@@ -1,9 +1,7 @@
 import {
-  JadefireStomp,
   MysticTouch,
   TouchOfDeath,
   SaveThemAll,
-  TeachingsOfTheMonestary,
   CelestialHooks,
 } from 'analysis/retail/monk/shared';
 import CoreCombatLogParser from 'parser/core/CombatLogParser';
@@ -25,10 +23,11 @@ import MasteryStats from './modules/features/MasteryStats';
 import MistweaverHealingEfficiencyDetails from './modules/features/MistweaverHealingEfficiencyDetails';
 import HealingEfficiencyTracker from './modules/features/MistweaverHealingEfficiencyTracker';
 import REMGraph from './modules/features/REMGraph';
+import ManaTeaGraph from './modules/features/ManaTeaGraph';
+import ManaGraph from './modules/features/ManaGraph';
 import JadeBond from './modules/spells/JadeBond';
 import RisingSunRevival from './modules/spells/UpliftedSpirits';
-import JadefireStompHealing from './modules/spells/JadefireStompHealing';
-import JadefireTeachings from './modules/spells/JadefireTeachings';
+import AncientTeachings from './modules/spells/AncientTeachings';
 import EnvelopingMists from './modules/spells/EnvelopingMists';
 import InvokeYulon from './modules/spells/InvokeYulon';
 import RenewingMist from './modules/spells/RenewingMist';
@@ -54,6 +53,7 @@ import RapidDiffusion from './modules/spells/RapidDiffusion';
 import DancingMists from './modules/spells/DancingMists';
 import MistyPeaksHealingBreakdown from './modules/features/MistyPeaksHealingBreakdown';
 import TalentHealingStatistic from './modules/features/TalentHealingStatistic';
+import HeroTalentHealingStatistic from './modules/features/HeroTalentHealingStatistic';
 import SheilunsGift from './modules/spells/SheilunsGift';
 import MistWrap from './modules/spells/MistWrap';
 import LegacyOfWisdom from './modules/spells/LegacyOfWisdom';
@@ -79,10 +79,23 @@ import HeartOfTheJadeSerpent from './modules/spells/HeartOfTheJadeSerpent';
 import RestoreBalance from '../shared/hero/ConduitOfTheCelestials/talents/RestoreBalance';
 import ConduitOfTheCelestialsEventLinks from '../shared/hero/ConduitOfTheCelestials/normalizers/ConduitOfTheCelestialsEventLinks';
 import CelestialConduitNormalizer from '../shared/hero/ConduitOfTheCelestials/normalizers/CelestialConduitNormalizer';
-import CelestialConduit from '../shared/hero/ConduitOfTheCelestials/talents/CelestialConduit';
+import CelestialConduit from './modules/spells/CelestialConduit';
 import StrengthOfTheBlackOx from './modules/heroTalents/StrengthOfTheBlackOx';
 import Coalesence from '../shared/hero/MasterOfHarmony/talents/Coalesence';
+import HarmonicGambit from '../shared/hero/MasterOfHarmony/talents/HarmonicGambit';
 import AspectOfHarmony from './modules/heroTalents/AspectOfHarmony';
+import MeditativeFocus from './modules/heroTalents/MeditativeFocus';
+import YulonsKnowledge from './modules/heroTalents/YulonsKnowledge';
+import StampedeOfTheAncients from './modules/heroTalents/StampedeOfTheAncients';
+import UnityWithin from './modules/heroTalents/UnityWithin';
+import TempleTraining from './modules/heroTalents/TempleTraining';
+import XuensGuidance from './modules/heroTalents/XuensGuidance';
+import TeachingsOfTheMonastery from './modules/spells/TeachingsOfTheMonastery';
+import NiuzaosProtection from './modules/heroTalents/NiuzaosProtection';
+import CourageOfTheWhiteTiger from './modules/heroTalents/CourageOfTheWhiteTiger';
+import FlowingWisdom from './modules/heroTalents/FlowingWisdom';
+import InnerCompass from '../shared/hero/ConduitOfTheCelestials/talents/InnerCompass';
+import PathOfTheFallingStar from '../shared/hero/ConduitOfTheCelestials/talents/PathOfTheFallingStar';
 import RushingWindKick from './modules/spells/RushingWindKick';
 import JadeEmpowerment from './modules/spells/JadeEmpowerment';
 import MistyCoalescence from './modules/spells/MistyCoalescence';
@@ -95,6 +108,7 @@ import CastingWhileMoving from './modules/features/CastingWhileMoving';
 import WayOfTheCrane from './modules/spells/WayOfTheCrane';
 import AncientTeachingsLinkNormalizer from './normalizers/AncientTeachingsLinkNormalizer';
 import SoothingMistLinkNormalizer from './normalizers/SoothingMistLinkNormalizer';
+import CelestialBuffNormalizer from './normalizers/CelestialBuffNormalizer';
 import PeacefulMending from './modules/spells/PeacefulMending';
 import Spiritfont from './modules/spells/Spiritfont';
 import InvigoratingMists from './modules/spells/InvigoratingMists';
@@ -104,6 +118,9 @@ import MorningBreeze from './modules/spells/MorningBreeze';
 import Mistline from './modules/spells/Mistline';
 import VitalExpenditure from './modules/spells/VitalExpenditure';
 import DanceOfChiJi from './modules/spells/DanceOfChiJi';
+import FortifyingBrew from './modules/core/defensives/FortifyingBrew';
+import JadeSanctuary from './modules/core/defensives/JadeSanctuary';
+import ElusiveMists from './modules/core/defensives/ElusiveMists';
 
 class CombatLogParser extends CoreCombatLogParser {
   static specModules = {
@@ -111,6 +128,7 @@ class CombatLogParser extends CoreCombatLogParser {
     castLinkNormalizer: CastLinkNormalizer,
     ancientTeachingsLinkNormalizer: AncientTeachingsLinkNormalizer,
     soothingMistLinkNormalizer: SoothingMistLinkNormalizer,
+    celestialBuffNormalizer: CelestialBuffNormalizer,
     celestialConduitNormalizer: CelestialConduitNormalizer,
     conduitOfTheCelestialsEventLinks: ConduitOfTheCelestialsEventLinks,
     hotApplicationNormalizer: HotApplicationNormalizer,
@@ -140,8 +158,11 @@ class CombatLogParser extends CoreCombatLogParser {
     mistyPeaksHealingBreakdown: MistyPeaksHealingBreakdown,
     averageTimeBetweenRSKSs: AverageTimeBetweenRSKSs,
     remGraph: REMGraph,
+    manaTeaGraph: ManaTeaGraph,
+    manaGraph: ManaGraph,
     hotCountGraph: HotCountGraph,
     talentHealingStatistic: TalentHealingStatistic,
+    heroTalentHealingStatistic: HeroTalentHealingStatistic,
     risingMistBreakdown: RisingMistBreakdown,
     movementTracker: MovementTracker,
     castingWhileMoving: CastingWhileMoving,
@@ -163,11 +184,9 @@ class CombatLogParser extends CoreCombatLogParser {
     // MW Talents
     amplifiedRush: AmplifiedRush,
     mistyCoalescence: MistyCoalescence,
-    jadefireTeachings: JadefireTeachings,
+    ancientTeachings: AncientTeachings,
     energizingBrew: EnergizingBrew,
     envelopingMists: EnvelopingMists,
-    jadefireStomp: JadefireStomp,
-    jadefireStompHealing: JadefireStompHealing,
     invokeChiJi: InvokeChiJi,
     invokeYulon: InvokeYulon,
     jadeSerpentStatue: JadeSerpentStatue,
@@ -188,7 +207,7 @@ class CombatLogParser extends CoreCombatLogParser {
     yulonsWhisper: YulonsWhisper,
     rapidDiffusion: RapidDiffusion,
     dancingMists: DancingMists,
-    teachingsOfTheMonestary: TeachingsOfTheMonestary,
+    teachingsOfTheMonestary: TeachingsOfTheMonastery,
     sheilunsGift: SheilunsGift,
     veilOfPride: VeilOfPride,
     legacyOfWisdom: LegacyOfWisdom,
@@ -220,6 +239,7 @@ class CombatLogParser extends CoreCombatLogParser {
     apl: AplCheck,
     // Harmony
     coalesence: Coalesence,
+    harmonicGambit: HarmonicGambit,
 
     // Borrowed Power
     s1TierSet: S1TierSet,
@@ -233,6 +253,22 @@ class CombatLogParser extends CoreCombatLogParser {
     // Hero Talents
     strengthOfTheBlackOx: StrengthOfTheBlackOx,
     aspectOfHarmony: AspectOfHarmony,
+    meditativeFocus: MeditativeFocus,
+    yulonsKnowledge: YulonsKnowledge,
+    stampedeOfTheAncients: StampedeOfTheAncients,
+    unityWithin: UnityWithin,
+    templeTraining: TempleTraining,
+    xuensGuidance: XuensGuidance,
+    niuzaosProtection: NiuzaosProtection,
+    courageOfTheWhiteTiger: CourageOfTheWhiteTiger,
+    flowingWisdom: FlowingWisdom,
+    innerCompass: InnerCompass,
+    pathOfTheFallingStar: PathOfTheFallingStar,
+
+    // Defensives
+    fortifyingBrew: FortifyingBrew,
+    jadeSanctuary: JadeSanctuary,
+    elusiveMists: ElusiveMists,
   };
   static guide = Guide;
 }

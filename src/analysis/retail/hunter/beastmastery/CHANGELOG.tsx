@@ -1,8 +1,28 @@
 import { change, date } from 'common/changelog';
+import SPELLS from 'common/SPELLS';
 import { TALENTS_HUNTER } from 'common/TALENTS/hunter';
-import { Azortharion, Putro, SheenMachine} from 'CONTRIBUTORS';
+import { Azortharion, LittleBoyBlu, Putro, SheenMachine} from 'CONTRIBUTORS';
 import { SpellLink } from 'interface/index';
 export default [
+  change(date(2026, 10, 13), "Added support for Trigger Finger to reduce issues with hasted cooldowns.", Putro),
+  change(date(2026,10,11), "Added more Dire Beast summon spell IDs.", Putro),
+  change(
+    date(2026, 9, 12),
+    <>
+      Removed <SpellLink spell={SPELLS.FORTITUDE_OF_THE_BEAR} /> from the Abilities list, since it
+      was reworked to a passive in patch 12.0.0
+    </>,
+    LittleBoyBlu,
+  ),
+  change(
+    date(2026, 9, 12),
+    <>
+      Re-added a statistic for <SpellLink spell={TALENTS_HUNTER.BLOODSHED_TALENT} />, showing the
+      total damage of its bleed and its damage per{' '}
+      <SpellLink spell={TALENTS_HUNTER.BESTIAL_WRATH_TALENT} /> cast
+    </>,
+    LittleBoyBlu,
+  ),
   change(
     date(2026, 7, 9),
     <>

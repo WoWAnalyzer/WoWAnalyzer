@@ -1,12 +1,7 @@
-import Analyzer, { Options, SELECTED_PLAYER } from 'parser/core/Analyzer';
+import { Options } from 'parser/core/Analyzer';
 import SPELLS from 'common/SPELLS/evoker';
 import TALENTS from 'common/TALENTS/evoker';
-import Events, {
-  ApplyBuffEvent,
-  ApplyBuffStackEvent,
-  RemoveBuffEvent,
-  RemoveBuffStackEvent,
-} from 'parser/core/Events';
+import { CastEvent } from 'parser/core/Events';
 import Statistic from 'parser/ui/Statistic';
 import STATISTIC_ORDER from 'parser/ui/STATISTIC_ORDER';
 import STATISTIC_CATEGORY from 'parser/ui/STATISTIC_CATEGORY';
@@ -23,6 +18,13 @@ import SPECS from 'game/SPECS';
 import { getImminentDestructionConsumeEvent } from '../normalizers/ImminentDestructionCastLinkNormalizer';
 import { InformationIcon } from 'interface/icons';
 import SpellLink from 'interface/SpellLink';
+import {
+  AnalysisData,
+  PerformanceResolver,
+} from 'analysis/retail/evoker/shared/modules/components/ProcAnalysis';
+import { StackedBar, StackedBarSegment } from 'interface/guide/components';
+import { formatPercentage } from 'common/format';
+import ProcBuffAnalyzer, { BuffRemoveEvent } from '../core/ProcBuffAnalyzer';
 
 /**
  * Devastation:
@@ -31,112 +33,103 @@ import SpellLink from 'interface/SpellLink';
  * Augmentation:
  * [Breath of Eons / Deep Breath] reduces the Essence cost of your next 6 Eruptions by 1.
  */
-class ImminentDestruction extends Analyzer {
-  totalEssenceReduction = 0;
-
+class ImminentDestruction extends ProcBuffAnalyzer<CastEvent> {
   isDeva = this.selectedCombatant.spec === SPECS.DEVASTATION_EVOKER;
-
-  buffSpell = this.isDeva
-    ? SPELLS.IMMINENT_DESTRUCTION_DEV_BUFF
-    : SPELLS.IMMINENT_DESTRUCTION_AUG_BUFF;
 
   talent = this.isDeva
     ? TALENTS.IMMINENT_DESTRUCTION_DEVASTATION_TALENT
     : TALENTS.IMMINENT_DESTRUCTION_AUGMENTATION_TALENT;
 
-  initialBuffStacks = this.isDeva
-    ? IMMINENT_DESTRUCTION_INITIAL_STACKS_DEVA
-    : IMMINENT_DESTRUCTION_INITIAL_STACKS_AUG;
-
-  currentBuffStacks = 0;
-  wastedBuffStacks = 0;
-  totalBuffStacks = 0;
-  buffStacksConsumed = 0;
+  spenders = { Disintegrate: 0, Pyre: 0, Eruption: 0 };
+  totalEssenceReduction = 0;
 
   constructor(options: Options) {
-    super(options);
+    const isDeva = options.owner.selectedCombatant.spec === SPECS.DEVASTATION_EVOKER;
+    const initialStacks = isDeva
+      ? IMMINENT_DESTRUCTION_INITIAL_STACKS_DEVA
+      : IMMINENT_DESTRUCTION_INITIAL_STACKS_AUG;
+
+    super(options, {
+      buff: isDeva ? SPELLS.IMMINENT_DESTRUCTION_DEV_BUFF : SPELLS.IMMINENT_DESTRUCTION_AUG_BUFF,
+      stacksPerProc: initialStacks,
+      maxStacks: isDeva ? initialStacks * 2 : initialStacks,
+    });
     this.active = this.selectedCombatant.hasTalent(this.talent);
-
-    this.addEventListener(
-      Events.removebuff.by(SELECTED_PLAYER).spell(this.buffSpell),
-      this.onRemoveBuff,
-    );
-    this.addEventListener(
-      Events.removebuffstack.by(SELECTED_PLAYER).spell(this.buffSpell),
-      this.onRemoveBuffStack,
-    );
-
-    this.addEventListener(
-      Events.applybuff.by(SELECTED_PLAYER).spell(this.buffSpell),
-      this.onApplyBuff,
-    );
-    this.addEventListener(
-      Events.applybuffstack.by(SELECTED_PLAYER).spell(this.buffSpell),
-      this.onApplyBuffStack,
-    );
   }
 
-  private onApplyBuff(_event: ApplyBuffEvent) {
-    this.currentBuffStacks = this.initialBuffStacks;
-    this.totalBuffStacks += this.currentBuffStacks;
+  protected getConsumeEvent(event: BuffRemoveEvent) {
+    return getImminentDestructionConsumeEvent(event);
   }
 
-  private onApplyBuffStack(event: ApplyBuffStackEvent) {
-    this.totalBuffStacks += event.stack - this.currentBuffStacks;
-    this.currentBuffStacks = event.stack;
-  }
+  protected onStacksConsumed(event: BuffRemoveEvent, consumeEvent: CastEvent, stacks: number) {
+    this.totalEssenceReduction += IMMINENT_DESTRUCTION_ESSENCE_REDUCTION * stacks;
 
-  private onRemoveBuffStack(event: RemoveBuffStackEvent) {
-    if (!this.handleReduction(event)) {
-      console.error(
-        '[ImminentDestruction] No consume ability found for RemoveBuffStackEvent',
-        this.owner.formatTimestamp(event.timestamp),
-        event,
-      );
+    if (this.isDeva) {
+      if (consumeEvent.ability.guid === SPELLS.DISINTEGRATE.id) {
+        this.spenders.Disintegrate += 1;
+      } else {
+        this.spenders.Pyre += 1;
+      }
+    } else {
+      this.spenders.Eruption += 1;
     }
-
-    this.currentBuffStacks = event.stack;
   }
 
-  private onRemoveBuff(event: RemoveBuffEvent) {
-    if (!this.handleReduction(event)) {
-      this.wastedBuffStacks += this.currentBuffStacks * IMMINENT_DESTRUCTION_ESSENCE_REDUCTION;
-    }
-
-    this.currentBuffStacks = 0;
+  private buildSpenderBar(): StackedBarSegment[] {
+    return [
+      {
+        label: 'Disintegrate',
+        value: this.spenders.Disintegrate,
+        color: 'hsl(190, 70%, 55%)',
+        tooltip: (
+          <>
+            {this.spenders.Disintegrate} <SpellLink spell={this.buff} /> spent on{' '}
+            <SpellLink spell={SPELLS.DISINTEGRATE} />
+          </>
+        ),
+      },
+      {
+        label: 'Pyre',
+        value: this.spenders.Pyre,
+        color: 'hsl(20, 70%, 55%)',
+        tooltip: (
+          <>
+            {this.spenders.Pyre} <SpellLink spell={this.buff} /> spent on{' '}
+            <SpellLink spell={SPELLS.PYRE} />
+          </>
+        ),
+      },
+    ];
   }
-
-  private handleReduction(event: RemoveBuffEvent | RemoveBuffStackEvent): boolean {
-    const consumeEvent = getImminentDestructionConsumeEvent(event);
-    if (!consumeEvent) {
-      return false;
-    }
-
-    this.buffStacksConsumed += 1;
-    this.totalEssenceReduction += IMMINENT_DESTRUCTION_ESSENCE_REDUCTION;
-
-    return true;
+  get procUsageData(): AnalysisData {
+    const usableStacks = this.stacksConsumed + this.stacksWasted;
+    const utilization = usableStacks > 0 ? this.stacksConsumed / usableStacks : 0;
+    return {
+      casts: this.casts,
+      spell: this.buff,
+      stats: [
+        {
+          label: 'Stack Utilization',
+          value: `${formatPercentage(utilization, 2)}%`,
+          tooltip: `Used ${this.stacksConsumed} out of ${usableStacks} stack(s). ${this.stacksExpired} expired, ${this.stacksOvercapped} overcapped.`,
+          performance: PerformanceResolver(utilization),
+        },
+      ],
+      additionalContent: this.isDeva
+        ? {
+            title: 'Spender Breakdown',
+            content: <StackedBar segments={this.buildSpenderBar()} />,
+          }
+        : undefined,
+    };
   }
-
-  get consumedBuffs() {
-    return this.buffStacksConsumed;
-  }
-
-  get wastedBuffs() {
-    return this.totalBuffs - this.consumedBuffs;
-  }
-
-  get totalBuffs() {
-    return this.totalBuffStacks;
-  }
-
   statistic() {
-    const hasWastedBuffStacks = this.wastedBuffStacks > 0;
+    const hasWastedBuffStacks = this.stacksWasted > 0;
 
     const tooltip = hasWastedBuffStacks ? (
       <>
         Wasted <ResourceLink id={RESOURCE_TYPES.ESSENCE.id} /> represent the amount of unused stacks
-        of <SpellLink spell={this.buffSpell} />.
+        of <SpellLink spell={this.buff} />.
       </>
     ) : null;
 
@@ -156,7 +149,7 @@ class ImminentDestruction extends Analyzer {
           </div>
           {hasWastedBuffStacks ? (
             <div>
-              <InformationIcon /> {this.wastedBuffStacks}{' '}
+              <InformationIcon /> {this.stacksWasted}{' '}
               <small>
                 <ResourceLink id={RESOURCE_TYPES.ESSENCE.id} /> wasted
               </small>

@@ -1,12 +1,11 @@
+import { plural } from '@lingui/core/macro';
 import { formatNumber, formatPercentage } from 'common/format';
 import SPELLS from 'common/SPELLS';
 import { TALENTS_MONK } from 'common/TALENTS';
-import { SpellLink, Tooltip } from 'interface';
+import { SpellLink, Tooltip, TooltipElement } from 'interface';
 import { PerformanceMark } from 'interface/guide';
-import CooldownExpandable, {
-  CooldownExpandableItem,
-} from 'interface/guide/components/CooldownExpandable';
-import { explanationAndDataSubsection } from 'interface/guide/components/ExplanationRow';
+import { CooldownGridItem } from 'interface/CooldownGrid/CooldownGrid';
+import { CooldownExpandableItem } from 'interface/guide/components/CooldownExpandable';
 import { Options, SELECTED_PLAYER } from 'parser/core/Analyzer';
 import Events, {
   AbsorbedEvent,
@@ -22,24 +21,31 @@ import Statistic from 'parser/ui/Statistic';
 import StatisticListBoxItem from 'parser/ui/StatisticListBoxItem';
 import STATISTIC_CATEGORY from 'parser/ui/STATISTIC_CATEGORY';
 import STATISTIC_ORDER from 'parser/ui/STATISTIC_ORDER';
+import { addInefficientCastReason } from 'parser/core/EventMetaLib';
 import { getCurrentRSKTalent } from '../../constants';
 import BaseCelestialAnalyzer, { BaseCelestialTracker } from './BaseCelestialAnalyzer';
+import TeachingsOfTheMonastery from './TeachingsOfTheMonastery';
 import InformationIcon from 'interface/icons/Information';
 
 const debug = false;
 
 /**
- * Blackout Kick, Totm BoKs, Rising Sun Kick and Spinning Crane Kick generate stacks of Invoke Chi-Ji, the Red Crane, which reduce the cast time and mana
- * cost of Enveloping Mist by 33% per stack, up to 3 stacks.
- * These abilities also heal 2 nearby allies for a Gust of Mist heal.
- * Casting Enveloping Mist while Chiji is active applies Enveloping Breath on up to 6 nearby allies within 10 yards.
+ * Blackout Kick, Totm BoKs, Rising Sun Kick and Spinning Crane Kick, on cast, also heal allies with special Chi-Ji-specific Gust of Mists.
+ * While active, Enveloping Mists become instant cast.
  */
 
 interface ChijiCastTracker extends BaseCelestialTracker {
   overcappedTotmStacks: number;
+  totmWastedOnCast: number;
 }
 
 class InvokeChiJi extends BaseCelestialAnalyzer {
+  static dependencies = {
+    ...BaseCelestialAnalyzer.dependencies,
+    teachings: TeachingsOfTheMonastery,
+  };
+  protected teachings!: TeachingsOfTheMonastery;
+
   castTrackers: ChijiCastTracker[] = [];
   //healing breakdown vars
   gustHealing = 0;
@@ -52,8 +58,6 @@ class InvokeChiJi extends BaseCelestialAnalyzer {
   chijiGlobals = 0;
   chijiUses = 0;
   lastGlobal = 0;
-  checkForSckDamage = -1;
-  castBokInWindow = false;
 
   get totalHealing() {
     return this.gustHealing + this.envelopHealing + this.chiCocoonHealing;
@@ -62,9 +66,7 @@ class InvokeChiJi extends BaseCelestialAnalyzer {
   constructor(options: Options) {
     super(options);
     this.active = this.selectedCombatant.hasTalent(TALENTS_MONK.INVOKE_CHI_JI_THE_RED_CRANE_TALENT);
-    if (!this.active) {
-      return;
-    }
+
     this.addEventListener(
       Events.heal.by(SELECTED_PLAYER).spell(SPELLS.GUST_OF_MISTS_CHIJI),
       this.handleGust,
@@ -82,13 +84,7 @@ class InvokeChiJi extends BaseCelestialAnalyzer {
       this.onEnvmCast,
     );
 
-    //need a different eventlistener beacause chiji currently only applies 1 stack per cast of sck, not on each dmg event
-    this.addEventListener(
-      Events.GlobalCooldown.by(SELECTED_PLAYER).spell(SPELLS.SPINNING_CRANE_KICK),
-      this.handleSpinningCraneKick,
-    );
     this.addEventListener(Events.GlobalCooldown.by(SELECTED_PLAYER), this.handleGlobal);
-    this.addEventListener(Events.cast.by(SELECTED_PLAYER).spell(SPELLS.BLACKOUT_KICK), this.onBOK);
     this.addEventListener(
       Events.refreshbuff.by(SELECTED_PLAYER).spell(SPELLS.TEACHINGS_OF_THE_MONASTERY),
       this.onTotmRefresh,
@@ -100,10 +96,22 @@ class InvokeChiJi extends BaseCelestialAnalyzer {
     this.chijiStart = this.lastGlobal = event.timestamp;
     this.chijiGlobals += 1;
     this.chijiUses += 1;
-    this.castBokInWindow = false;
+    const totmWastedOnCast = this.teachings.lastEntryWasted;
+    if (totmWastedOnCast > 0) {
+      addInefficientCastReason(
+        event,
+        <>
+          Cast with {totmWastedOnCast} <SpellLink spell={SPELLS.TEACHINGS_OF_THE_MONASTERY} />{' '}
+          {plural(totmWastedOnCast, { one: 'stack', other: 'stacks' })} built, overcapping the
+          stacks granted by <SpellLink spell={TALENTS_MONK.CELESTIAL_HARMONY_TALENT} />.
+        </>,
+      );
+    }
     this.castTrackers.push({
       ...this.createBaseTracker(event),
+      // celestial harmony always grants 4 totm on cast, so any stacks held beforehand are wasted
       overcappedTotmStacks: 0,
+      totmWastedOnCast,
     });
   }
 
@@ -114,25 +122,12 @@ class InvokeChiJi extends BaseCelestialAnalyzer {
     this.castTrackers.at(-1)!.totalEnvM += 1;
   }
 
-  onBOK(event: CastEvent) {
-    if (!this.celestialActive) {
-      return;
-    }
-    // the first cast of BoK in the window should overcap (intentionally). ignore it
-    if (!this.castBokInWindow) {
-      this.castBokInWindow = true;
-      return;
-    }
-  }
-
-  onSCK(event: CastEvent) {
-    if (!this.celestialActive) {
-      return;
-    }
-  }
-
   onTotmRefresh(event: RefreshBuffEvent) {
-    if (this.celestialActive) {
+    if (
+      this.teachings.isOvercap(event) &&
+      this.celestialActive &&
+      event.timestamp > this.castTrackers.at(-1)!.timestamp
+    ) {
       debug && console.log('wasted totm stack at ', this.owner.formatTimestamp(event.timestamp));
       this.castTrackers.at(-1)!.overcappedTotmStacks += 1;
     }
@@ -158,12 +153,6 @@ class InvokeChiJi extends BaseCelestialAnalyzer {
     this.chiCocoonHealing += event.amount;
   }
 
-  handleSpinningCraneKick(event: GlobalCooldownEvent) {
-    if (this.celestialActive) {
-      this.checkForSckDamage = event.duration + this.lastGlobal;
-    }
-  }
-
   subStatistic() {
     return (
       <StatisticListBoxItem
@@ -175,9 +164,8 @@ class InvokeChiJi extends BaseCelestialAnalyzer {
     );
   }
 
-  get guideCastBreakdown() {
-    const explanationPercent = 55;
-    const explanation = (
+  private get explanation() {
+    return (
       <>
         <p>
           <strong>
@@ -190,7 +178,9 @@ class InvokeChiJi extends BaseCelestialAnalyzer {
           <SpellLink spell={TALENTS_MONK.INVOKE_CHI_JI_THE_RED_CRANE_TALENT} /> should be{' '}
           <SpellLink spell={SPELLS.BLACKOUT_KICK} /> to immediately utilize the{' '}
           <SpellLink spell={TALENTS_MONK.TEACHINGS_OF_THE_MONASTERY_TALENT} /> stacks granted by{' '}
-          <SpellLink spell={TALENTS_MONK.CELESTIAL_HARMONY_TALENT} />.
+          <SpellLink spell={TALENTS_MONK.CELESTIAL_HARMONY_TALENT} />. Enter with no{' '}
+          <SpellLink spell={TALENTS_MONK.TEACHINGS_OF_THE_MONASTERY_TALENT} /> stacks so that they
+          aren't overcapped.
         </p>
         <hr />
         <p>
@@ -206,82 +196,118 @@ class InvokeChiJi extends BaseCelestialAnalyzer {
         </p>
       </>
     );
+  }
 
-    const data = (
-      <div>
-        <strong>Per-Cast Breakdown</strong>
-        <small> - click to expand</small>
-        {this.castTrackers.map((cast, ix) => {
-          const header = (
-            <>
-              @ {this.owner.formatTimestamp(cast.timestamp)} &mdash;{' '}
-              <SpellLink spell={TALENTS_MONK.INVOKE_CHI_JI_THE_RED_CRANE_TALENT} />
-            </>
-          );
-          const totmRefreshPerf =
-            cast.overcappedTotmStacks > 0
-              ? QualitativePerformance.Fail
-              : QualitativePerformance.Good;
-          const superList = super.getCooldownExpandableItems(cast);
-          const checklistItems: CooldownExpandableItem[] = superList[1];
-          const allPerfs = [totmRefreshPerf].concat(superList[0]);
-          if (!this.selectedCombatant.hasTalent(TALENTS_MONK.CELESTIAL_HARMONY_TALENT)) {
-            let totmPerf = QualitativePerformance.Good;
-            if (cast.totmStacks < 2) {
-              totmPerf = QualitativePerformance.Fail;
-            } else if (cast.totmStacks < 3) {
-              totmPerf = QualitativePerformance.Ok;
-            }
-            checklistItems.push({
-              label: (
+  private getTotmStacksPerfAndItem(
+    cast: ChijiCastTracker,
+  ): [QualitativePerformance, CooldownExpandableItem] {
+    let perf = QualitativePerformance.Good;
+    if (cast.totmStacks < 2) {
+      perf = QualitativePerformance.Fail;
+    } else if (cast.totmStacks < 3) {
+      perf = QualitativePerformance.Ok;
+    }
+    return [
+      perf,
+      {
+        label: (
+          <>
+            <SpellLink spell={TALENTS_MONK.TEACHINGS_OF_THE_MONASTERY_TALENT} /> stacks on cast{' '}
+            <Tooltip
+              hoverable
+              content={
                 <>
-                  <SpellLink spell={TALENTS_MONK.TEACHINGS_OF_THE_MONASTERY_TALENT} /> stacks on
-                  cast{' '}
-                  <Tooltip
-                    hoverable
-                    content={
-                      <>
-                        Get 4 stacks of{' '}
-                        <SpellLink spell={TALENTS_MONK.TEACHINGS_OF_THE_MONASTERY_TALENT} /> so that
-                        you can instantly cast <SpellLink spell={SPELLS.BLACKOUT_KICK} /> for 30
-                        total <SpellLink spell={SPELLS.GUST_OF_MISTS_CHIJI} /> heals
-                      </>
-                    }
-                  >
-                    <span>
-                      <InformationIcon />
-                    </span>
-                  </Tooltip>
+                  Get 4 stacks of{' '}
+                  <SpellLink spell={TALENTS_MONK.TEACHINGS_OF_THE_MONASTERY_TALENT} /> so that you
+                  can instantly cast <SpellLink spell={SPELLS.BLACKOUT_KICK} /> for 30 total{' '}
+                  <SpellLink spell={SPELLS.GUST_OF_MISTS_CHIJI} /> heals
                 </>
-              ),
-              result: <PerformanceMark perf={totmPerf} />,
-              details: <>{cast.totmStacks}</>,
-            });
-            allPerfs.push(totmPerf);
-          }
-          checklistItems.push({
-            label: (
-              <>
-                <SpellLink spell={SPELLS.TEACHINGS_OF_THE_MONASTERY} /> stacks wasted
-              </>
-            ),
-            result: <PerformanceMark perf={totmRefreshPerf} />,
-            details: <>{cast.overcappedTotmStacks}</>,
-          });
-          const avgPerf = getAveragePerf(allPerfs);
-          return (
-            <CooldownExpandable
-              header={header}
-              checklistItems={checklistItems}
-              perf={avgPerf}
-              key={ix}
-            />
-          );
-        })}
-      </div>
-    );
+              }
+            >
+              <span>
+                <InformationIcon />
+              </span>
+            </Tooltip>
+          </>
+        ),
+        result: <PerformanceMark perf={perf} />,
+        details: <>{cast.totmStacks}</>,
+      },
+    ];
+  }
 
-    return explanationAndDataSubsection(explanation, data, explanationPercent);
+  private getCastItem(cast: ChijiCastTracker): CooldownGridItem {
+    const [allPerfs, checklistItems] = this.getCooldownExpandableItems(cast);
+
+    if (!this.selectedCombatant.hasTalent(TALENTS_MONK.CELESTIAL_HARMONY_TALENT)) {
+      const [totmPerf, totmItem] = this.getTotmStacksPerfAndItem(cast);
+      allPerfs.push(totmPerf);
+      checklistItems.push(totmItem);
+    }
+
+    const totmWasted = cast.totmWastedOnCast + cast.overcappedTotmStacks;
+    const totmRefreshPerf =
+      totmWasted > 0 ? QualitativePerformance.Fail : QualitativePerformance.Good;
+    allPerfs.push(totmRefreshPerf);
+    checklistItems.push({
+      label: (
+        <>
+          <SpellLink spell={SPELLS.TEACHINGS_OF_THE_MONASTERY} /> stacks wasted
+        </>
+      ),
+      result: <PerformanceMark perf={totmRefreshPerf} />,
+      details:
+        totmWasted > 0 ? (
+          <TooltipElement
+            content={
+              <ul>
+                {cast.totmWastedOnCast > 0 && (
+                  <li>
+                    {cast.totmWastedOnCast} from casting{' '}
+                    <SpellLink spell={TALENTS_MONK.INVOKE_CHI_JI_THE_RED_CRANE_TALENT} /> with
+                    stacks already built, since{' '}
+                    <SpellLink spell={TALENTS_MONK.CELESTIAL_HARMONY_TALENT} /> grants 4 on cast
+                  </li>
+                )}
+                {cast.overcappedTotmStacks > 0 && (
+                  <li>
+                    {cast.overcappedTotmStacks} from <SpellLink spell={SPELLS.TIGER_PALM} /> casts
+                    at max stacks during the window
+                  </li>
+                )}
+              </ul>
+            }
+          >
+            {totmWasted}
+          </TooltipElement>
+        ) : (
+          <>{totmWasted}</>
+        ),
+    });
+
+    return { perf: getAveragePerf(allPerfs), checklistItems, range: this.getCastRange(cast) };
+  }
+
+  get guideCastBreakdown() {
+    return this.renderCelestialGuide({
+      talent: TALENTS_MONK.INVOKE_CHI_JI_THE_RED_CRANE_TALENT,
+      explanation: this.explanation,
+      items: this.castTrackers.map((cast) => this.getCastItem(cast)),
+      cooldowns: [
+        SPELLS.BLACKOUT_KICK,
+        getCurrentRSKTalent(this.selectedCombatant),
+        SPELLS.RENEWING_MIST_CAST,
+        TALENTS_MONK.THUNDER_FOCUS_TEA_TALENT,
+      ],
+      mergeHeals: [[SPELLS.WOTC_HEAL, SPELLS.WOTC_CRIT_HEAL]],
+      heals: [
+        TALENTS_MONK.ENVELOPING_MIST_TALENT,
+        SPELLS.GUST_OF_MISTS_CHIJI,
+        SPELLS.GUSTS_OF_MISTS,
+        SPELLS.WOTC_HEAL,
+        SPELLS.RENEWING_MIST_HEAL,
+      ],
+    });
   }
 
   statistic() {

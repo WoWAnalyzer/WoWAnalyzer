@@ -5,7 +5,13 @@ import Spell from 'common/SPELLS/Spell';
 import { Tooltip } from 'interface';
 import { formatPercentage } from 'common/format';
 import { TrackedBuffEvent } from 'parser/core/Entity';
-import GuideDataWrapper, { StatsRow, StatCard } from './GuideDataWrapper';
+import GuideDataWrapper, {
+  StatsRow,
+  StatCard,
+  StatCardDivider,
+  StatCardLabel,
+  StatCardValue,
+} from './GuideDataWrapper';
 
 function UptimeGraph({
   buffHistory,
@@ -138,6 +144,8 @@ interface BuffUptimeBarProps {
   maxStacks?: number;
   /** Optional tooltip content explaining average stacks calculation */
   averageStacksTooltip?: ReactNode;
+  /** Optional replacement for the default uptime/stack stat cards */
+  stats?: ReactNode;
 }
 
 /**
@@ -152,6 +160,7 @@ interface BuffUptimeBarProps {
  * @param backgroundBarColor - Background color for maximum stack potential (default: dark purple #7e5da8)
  * @param maxStacks - Maximum number of stacks for stackable buffs (required for stack visualization)
  * @param averageStacksTooltip - Optional tooltip explaining average stacks calculation
+ * @param stats - Optional replacement for the default uptime/stack stat cards
  */
 export default function BuffUptimeBar({
   spell,
@@ -162,6 +171,7 @@ export default function BuffUptimeBar({
   backgroundBarColor = '#7e5da8',
   maxStacks,
   averageStacksTooltip,
+  stats,
 }: BuffUptimeBarProps): JSX.Element {
   // Calculate uptime percent - sum all buff windows
   const fightDuration = endTime - startTime;
@@ -208,28 +218,35 @@ export default function BuffUptimeBar({
   const statsContent = (
     <StatsRow>
       <StatCard color={backgroundBarColor}>
-        <StatValue>{formatPercentage(uptimePercent, 0)}%</StatValue>
-        <StatLabel>Uptime</StatLabel>
+        <StatCardValue>{formatPercentage(uptimePercent, 0)}%</StatCardValue>
+        <StatCardDivider />
+        <StatCardLabel>Uptime</StatCardLabel>
       </StatCard>
       {hasStacks && averageStacks !== undefined && (
         <Tooltip content={averageStacksTooltip || defaultTooltip}>
           <StatCard color={barColor}>
-            <StatValue>{averageStacks.toFixed(1)}</StatValue>
-            <StatLabel>Avg Stacks</StatLabel>
+            <StatCardValue>{averageStacks.toFixed(1)}</StatCardValue>
+            <StatCardDivider />
+            <StatCardLabel>Avg Stacks</StatCardLabel>
           </StatCard>
         </Tooltip>
       )}
       {hasStacks && maxStacks !== undefined && (
         <StatCard color="#888">
-          <StatValue>{maxStacks}</StatValue>
-          <StatLabel>Max Stacks</StatLabel>
+          <StatCardValue>{maxStacks}</StatCardValue>
+          <StatCardDivider />
+          <StatCardLabel>Max Stacks</StatCardLabel>
         </StatCard>
       )}
     </StatsRow>
   );
 
   return (
-    <GuideDataWrapper title={`${spell.name} Buff Uptime`} subtitle="Timeline" stats={statsContent}>
+    <GuideDataWrapper
+      title={`${spell.name} Buff Uptime`}
+      subtitle="Timeline"
+      stats={stats ?? statsContent}
+    >
       <TimelineContainer>
         <UptimeGraphContainer>
           <UptimeGraph
@@ -252,7 +269,3 @@ export const InsetContainer = cssComponent('div', styles.InsetContainer, [] as c
 const TimelineContainer = cssComponent(InsetContainer, styles.TimelineContainer, [] as const);
 
 const UptimeGraphContainer = cssComponent('div', styles.UptimeGraphContainer, [] as const);
-
-const StatValue = cssComponent('div', styles.StatValue, [] as const);
-
-const StatLabel = cssComponent('div', styles.StatLabel, [] as const);

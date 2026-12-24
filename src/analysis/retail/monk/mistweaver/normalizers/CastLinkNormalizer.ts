@@ -41,10 +41,12 @@ import {
   CRANE_STYLE_SCK,
   VIVACIOUS_VIVIFICATION,
   ZEN_PULSE_CONSUME,
+  ZEN_PULSE_OVERCAP,
   ZEN_PULSE_CAST,
   STRENGTH_OF_THE_BLACK_OX,
   SPIRITFONT_CONSUMED,
   SPIRITFONT_FALSE_REFRESH,
+  SPIRITFONT_OVERCAP,
   JADE_BOND_ENVM,
   INSURANCE_FROM_REM,
   INSURANCE,
@@ -282,8 +284,14 @@ export function getZenPulseHitsPerCast(event: HealEvent): HealEvent[] {
   return GetRelatedEvents<HealEvent>(event, ZEN_PULSE_CAST);
 }
 
-export function isZenPulseConsumed(event: RemoveBuffEvent | RemoveBuffStackEvent) {
-  return GetRelatedEvent(event, ZEN_PULSE_CONSUME);
+export function getZenPulseConsumingCast(
+  event: RemoveBuffEvent | RemoveBuffStackEvent,
+): CastEvent | undefined {
+  return GetRelatedEvent<CastEvent>(event, ZEN_PULSE_CONSUME);
+}
+
+export function getZenPulseOvercapCast(event: RefreshBuffEvent): CastEvent | undefined {
+  return GetRelatedEvent<CastEvent>(event, ZEN_PULSE_OVERCAP);
 }
 
 export function getManaTeaChannelDuration(event: ApplyBuffEvent) {
@@ -301,13 +309,28 @@ export function isMTStackFromLifeCycles(
   return HasRelatedEvent(event, LIFECYCLES);
 }
 
+// the link also covers a refresh at the stack cap, which is a wasted stack and not a gained one
+export function didLifecyclesGainStack(
+  event: ApplyBuffEvent | RefreshBuffEvent | ApplyBuffStackEvent | RemoveBuffEvent,
+) {
+  return GetRelatedEvents(event, LIFECYCLES).some(
+    (related) => related.type === EventType.ApplyBuff || related.type === EventType.ApplyBuffStack,
+  );
+}
+
 export function HasStackChange(event: RefreshBuffEvent): boolean {
   return HasRelatedEvent(event, MT_STACK_CHANGE);
 }
 
 // apex talent (spiritfont)
-export function isSpiritfontConsumed(event: RemoveBuffEvent | RemoveBuffStackEvent): boolean {
-  return HasRelatedEvent(event, SPIRITFONT_CONSUMED);
+export function getSpiritfontConsumingCast(
+  event: RemoveBuffEvent | RemoveBuffStackEvent,
+): CastEvent | undefined {
+  return GetRelatedEvent<CastEvent>(event, SPIRITFONT_CONSUMED);
+}
+
+export function getSpiritfontOvercapCast(event: RefreshBuffEvent): CastEvent | undefined {
+  return GetRelatedEvent<CastEvent>(event, SPIRITFONT_OVERCAP);
 }
 
 export function isSpiritfontFalseRefresh(event: RefreshBuffEvent): boolean {
@@ -315,8 +338,30 @@ export function isSpiritfontFalseRefresh(event: RefreshBuffEvent): boolean {
 }
 
 // hero talents
-export function isStrengthOfTheBlackOxConsumed(event: RemoveBuffEvent): boolean {
-  return HasRelatedEvent(event, STRENGTH_OF_THE_BLACK_OX);
+export function getStrengthOfTheBlackOxConsumingCast(
+  event: RemoveBuffEvent,
+): CastEvent | undefined {
+  return GetRelatedEvent<CastEvent>(event, STRENGTH_OF_THE_BLACK_OX);
+}
+
+export function isFromStrengthOfTheBlackOx(event: ApplyBuffEvent | RefreshBuffEvent): boolean {
+  const cast = GetRelatedEvent<CastEvent>(event, FROM_HARDCAST);
+  return cast !== undefined && HasRelatedEvent(cast, STRENGTH_OF_THE_BLACK_OX);
+}
+
+export function isFromStrengthOfTheBlackOxRapidDiffusion(
+  event: ApplyBuffEvent | RefreshBuffEvent,
+): boolean {
+  const cast = GetRelatedEvent<CastEvent>(event, FROM_RAPID_DIFFUSION);
+  return (
+    cast !== undefined &&
+    cast.type === EventType.Cast &&
+    HasRelatedEvent(cast, STRENGTH_OF_THE_BLACK_OX)
+  );
+}
+
+export function getMistyPeaksSourceRem(event: ApplyBuffEvent | RefreshBuffEvent) {
+  return GetRelatedEvent<HealEvent>(event, FROM_MISTY_PEAKS);
 }
 
 // tier
@@ -335,6 +380,10 @@ export function isInsuranceFromHardcast(event: HealEvent) {
 // damage -> heal
 export function isDanceOfChiJi(event: CastEvent): boolean {
   return HasRelatedEvent(event, DANCE_OF_CHI_JI_CONSUME);
+}
+
+export function getDanceOfChiJiConsumingCast(event: RemoveBuffEvent): CastEvent | undefined {
+  return GetRelatedEvent<CastEvent>(event, DANCE_OF_CHI_JI_CONSUME);
 }
 
 export default CastLinkNormalizer;

@@ -105,6 +105,16 @@ const spells = {
     name: 'Celestial Conduit',
     icon: 'inv_ability_conduitofthecelestialsmonk_celestialconduit',
   },
+  JADE_SANCTUARY_BUFF: {
+    id: 448508,
+    name: 'Jade Sanctuary',
+    icon: 'inv_leather_raidmonk_r_01_bracer',
+  },
+  JADE_SANCTUARY_HEAL: {
+    id: 443028,
+    name: 'Jade Sanctuary',
+    icon: 'inv_leather_raidmonk_r_01_bracer',
+  },
   COURAGE_OF_THE_WHITE_TIGER_HEAL: {
     id: 443106,
     name: 'Courage of the White Tiger',
@@ -123,7 +133,7 @@ const spells = {
   STRENGTH_OF_THE_BLACK_OX_BUFF: {
     id: 443112,
     name: 'Strength of the Black Ox',
-    icon: 'ability_monk_chargingoxwave',
+    icon: 'ability_monk_leeroftheox',
   },
   STRENGTH_OF_THE_BLACK_OX_SHIELD: {
     id: 443113,
@@ -175,8 +185,33 @@ const spells = {
     name: 'Celestial Conduit',
     icon: 'inv_ability_conduitofthecelestialsmonk_celestialconduit',
   },
+  INNER_COMPASS_CRANE_STANCE: {
+    id: 443572,
+    name: 'Crane Stance',
+    icon: 'monk_stance_redcrane',
+  },
+  INNER_COMPASS_OX_STANCE: {
+    id: 443574,
+    name: 'Ox Stance',
+    icon: 'monk_stance_drunkenox',
+  },
+  INNER_COMPASS_TIGER_STANCE: {
+    id: 443575,
+    name: 'Tiger Stance',
+    icon: 'monk_stance_whitetiger',
+  },
+  INNER_COMPASS_SERPENT_STANCE: {
+    id: 443576,
+    name: 'Serpent Stance',
+    icon: 'monk_stance_wiseserpent',
+  },
   UNITY_WITHIN_CAST: {
     id: 443591,
+    name: 'Unity Within',
+    icon: 'ability_monk_prideofthetiger',
+  },
+  UNITY_WITHIN_BUFF: {
+    id: 443592,
     name: 'Unity Within',
     icon: 'ability_monk_prideofthetiger',
   },
@@ -204,23 +239,23 @@ const spells = {
   SECRET_INFUSION_HASTE_BUFF: {
     id: 388497,
     name: 'Secret Infusion',
-    icon: 'inv_12_profession_cooking_tea_green',
+    icon: 'ability_monk_chibrew',
   },
   SECRET_INFUSION_MASTERY_BUFF: {
     id: 388499,
     name: 'Secret Infusion',
-    icon: 'ability_monk_chibrew',
+    icon: 'inv_12_profession_cooking_tea_blue',
   },
   SECRET_INFUSION_VERS_BUFF: {
     id: 388500,
     name: 'Secret Infusion',
-    icon: 'ability_monk_chibrew',
+    icon: 'inv_12_profession_cooking_tea_green',
   },
   RENEWING_MIST_CAST: {
     id: 115151,
     name: 'Renewing Mist',
     icon: 'ability_monk_renewingmists',
-    manaCost: 45000,
+    manaCost: 4500,
   },
   RENEWING_MIST_HEAL: {
     id: 119611,
@@ -241,7 +276,7 @@ const spells = {
     id: 116670,
     name: 'Vivify',
     icon: 'ability_monk_vivify',
-    manaCost: 75000,
+    manaCost: 7500,
   },
   VIVIFICATION_BUFF: {
     id: 392883,
@@ -310,13 +345,13 @@ const spells = {
   },
   WOTC_HEAL: {
     id: 389325,
-    name: 'Awakened Jadefire',
-    icon: 'inv_leather_raidmonkt2_d_01_helm',
+    name: 'Way of the Crane',
+    icon: 'monk_stance_redcrane',
   },
   WOTC_CRIT_HEAL: {
     id: 389328,
-    name: 'Awakened Jadefire',
-    icon: 'inv_leather_raidmonkt2_d_01_helm',
+    name: 'Way of the Crane',
+    icon: 'monk_stance_redcrane',
   },
 
   // Mastery
@@ -447,16 +482,6 @@ const spells = {
     name: 'Gust of Mists',
     icon: 'monk_stance_redcrane',
   },
-  RISING_MIST_HEAL: {
-    id: 274912,
-    name: 'Rising Mist',
-    icon: 'ability_monk_effuse',
-  },
-  UPLIFTED_SPIRITS_HEAL: {
-    id: 388555,
-    name: 'Uplifted Spirits',
-    icon: 'monk_stance_wiseserpent',
-  },
   WHIRLING_DRAGON_PUNCH_DAMAGE: {
     id: 158221,
     name: 'Whirling Dragon Punch',
@@ -467,12 +492,12 @@ const spells = {
     name: 'Whirling Dragon Punch',
     icon: 'ability_monk_hurricanestrike',
   },
-  ZENITH_STOMP_DAMAGE: {
+  ZENITH_STOMP_CAST: {
     id: 1272696,
     name: 'Zenith Stomp',
     icon: 'inv_ability_monk_jadefirestomp',
   },
-  ZENITH_STOMP_CAST: {
+  ZENITH_STOMP_CASTS_AVAILABLE: {
     id: 1291484,
     name: 'Zenith Stomp',
     icon: 'inv_ability_monk_jadefirestomp',
@@ -959,17 +984,17 @@ const spells = {
   RUSHING_WIND_KICK_BUFF: {
     id: 1250554,
     name: 'Rushing Wind Kick',
-    icon: 'ability_monk_ridethewind',
+    icon: 'inv12_ability_monk_rushingwindkick',
   },
   RUSHING_WIND_KICK_CAST: {
     id: 467307,
     name: 'Rushing Wind Kick',
-    icon: 'ability_monk_ridethewind',
+    icon: 'inv12_ability_monk_rushingwindkick',
   },
   RUSHING_WIND_KICK_DAMAGE: {
     id: 468179,
     name: 'Rushing Wind Kick',
-    icon: 'ability_monk_ridethewind',
+    icon: 'inv12_ability_monk_rushingwindkick',
   },
   RUSHING_WINDS_BUFF: {
     id: 467341,
@@ -1101,6 +1126,16 @@ const spells = {
     id: 450763,
     name: 'Aspect of Harmony',
     icon: 'inv_enchant_essencenethersmall',
+  },
+  COALESCENCE_DAMAGE: {
+    id: 1292919,
+    name: 'Coalescence',
+    icon: 'inv_ability_masterofharmonymonk_aspectofharmony',
+  },
+  COALESCENCE_HEAL: {
+    id: 1292922,
+    name: 'Coalescence',
+    icon: 'inv_ability_masterofharmonymonk_aspectofharmony',
   },
   ASPECT_OF_HARMONY_HOT: {
     id: 450769,

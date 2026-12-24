@@ -99,6 +99,16 @@ class Abilities extends Module {
   }
 
   /**
+   * Remove an ability. Use sparingly. This is used to replace spec abilities with shared abilities in core code (battle res).
+   */
+  remove(spellId: number) {
+    this.abilities = this.abilities.filter((ability) =>
+      Array.isArray(ability.spell) ? !ability.spell.includes(spellId) : ability.spell !== spellId,
+    );
+    this.activeAbilities = this.abilities.filter((ability) => ability.enabled);
+  }
+
+  /**
    * Returns the first ACTIVE spellInfo with the given spellId (or undefined if there is no such spellInfo)
    */
   getAbility(spellId: number): Ability | undefined {

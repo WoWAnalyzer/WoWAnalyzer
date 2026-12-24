@@ -38,13 +38,26 @@ import {
   Xinito,
   Darkfrog,
   Texleretour,
-  Baloop
+  Baloop,
+  Katorri,
+  Naltarunir,
+  Lassitude,
 } from 'CONTRIBUTORS';
 import { ItemLink } from 'interface';
 import SpellLink from 'interface/SpellLink';
 
 // prettier-ignore
 export default [
+  change(date(2026, 12, 11), <>Liquid Luster now counts as a combat potion in the potion usage check.</>, Lassitude),
+  change(date(2026, 12, 8), <><p>Updated multiple translation files to match their English counterparts.</p></>, Naltarunir),
+  change(date(2026, 12, 4), <><p>Fixed an error that prevented the spec-icons from being displayed in the PlayerBreakdown and the LowHealthHealing (triage) module.</p></>, Naltarunir),
+  change(date(2026, 12, 1), <><p>Added calculation support for <ItemLink id={ITEMS.EMERGENCY_SOUL_LINK_R1.id} /> (rank 1) and <ItemLink id={ITEMS.EMERGENCY_SOUL_LINK_R2.id} /> (rank 2).</p></>, Naltarunir),
+  change(date(2026, 10, 21), <><p>Add item and spell definitions for additional Midnight Season 2 trinkets from The Venomous Abyss, The Unbinding of Kith'ix, PvP, Mythic+ and Delves.</p><p>Added trinket support for <ItemLink id={ITEMS.SOULCOILER_RITUAL_VESSEL.id} /> and <ItemLink id={ITEMS.UNSTABLE_FELHEART_CRYSTAL.id} />.</p><p>Added statistics module for <SpellLink spell={SPELLS.GIFT_OF_THE_NAARU_SHAMAN} />.</p></>, Naltarunir),
+  change(date(2026, 10, 20), <>Added trinket support for <ItemLink id={ITEMS.TWISTED_HORRORS_TENDRIL.id} />.</>, swirl),
+  change(date(2026, 10, 20), "Clean up timeline configuration menu", Seriousnes),
+  change(date(2026, 9, 25), "Fix BuffUptimeBar stat cards (Uptime, Avg Stacks, Max Stacks) so the value and label no longer run together. The cards now use the same value, divider, and label layout as other guide stat cards.", Katorri),
+  change(date(2026, 9, 15), "Fix buffs on the Overview tab's cooldown timelines showing as active for the whole window, or as stacked duplicate icons, when they weren't.", swirl),
+  change(date(2026, 9, 5), "Adjusted margins for sections in the Overview tab.", swirl),
   change(date(2026, 9, 2), 'Add item and spell definitions for the Midnight Season 2 trinkets (Venomous Abyss raid, Mythic+ dungeon pool, and PvP badge).', Baloop),
   change(date(2026, 8, 31), "Fix a rare issue where negative stat ratings would result in negative stat percentages", Putro),
   change(date(2026, 8, 28), "Fix tooltips & donut chart rendering non-numerical values.", swirl),

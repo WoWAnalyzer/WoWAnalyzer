@@ -33,12 +33,18 @@ export const LOTUS_INFUSION_BOOST = 0.06;
 export const SHEILUNS_GIFT_MAX_CLOUDS = 10;
 export const LEGACY_OF_WISDOM_TARGETS = 2;
 export const SHEILUNS_GIFT_TARGETS = 3;
+export const JADE_SANCTUARY_DR = 0.15;
+export const JADE_SANCTUARY_HEAL = 0.1;
+export const ELUSIVE_MISTS_DR = 0.06;
 export const EMPERORS_FAVOR_TARGETS = 1;
 export const EMPERORS_FAVOR_INCREASE = 0.2;
 export const INVIGORATING_MISTS_INCREASE = 5;
 export const MAX_CHIJI_STACKS = 3;
 export const CHIJI_REDUCTION = 0.2;
 export const MANA_TEA_MAX_STACKS = 20;
+export const REFRESHMENT_MANA_TEA_STACKS = 5;
+// the stacks from refreshment land within ~25ms of the life cocoon cast
+export const REFRESHMENT_WINDOW_MS = 100;
 export const JADE_BOND_INC = 0.2;
 export const JADE_BOND_SOOB_INC = 5;
 export const DANCING_MIST_CHANCE = 0.08;
@@ -64,7 +70,7 @@ export const WAY_OF_THE_SERPENT_VIV_SG_INCREASE = 0.15;
 export const WAY_OF_THE_SERPENT_REM_INCREASE = 0.3;
 export const WAY_OF_THE_CRANE_BOK_CLEAVE = 0.2;
 export const WAY_OF_THE_CRANE_TP_STRIKES = 2;
-export const JADEFIRE_TEACHINGS_TRANSFER_COEFFICIENT = 2.7;
+export const JADEFIRE_TEACHINGS_TRANSFER_COEFFICIENT = 3.2;
 export const MEDITATIVE_FOCUS_TRANSFER_COEFFICIENT = 0.5;
 export const PEACEFUL_MENDING_INCREASE = 0.4;
 export const SPIRITFONT_MAX_STACKS = 2;
@@ -85,6 +91,8 @@ export const ATTRIBUTION_STRINGS = {
   HARDCAST_ENVELOPING_MIST: 'Enveloping Mist Hardcast',
   MISTY_PEAKS_ENVELOPING_MIST: 'Enveloping Mist Misty Peaks Proc',
   DURING_CELESTIAL_ENVELOPING_MIST: 'During Celestial Enveloping Mist',
+  STRENGTH_OF_THE_BLACK_OX_ENVELOPING_MIST: 'Enveloping Mist Strength of the Black Ox',
+  STRENGTH_OF_THE_BLACK_OX_RENEWING_MIST: 'Renewing Mist Strength of the Black Ox',
   HARDCAST_RENEWING_MIST: 'Renewing Mist Hardcast',
   RAPID_DIFFUSION_RENEWING_MIST: 'Renewing Mist Rapid Diffusion',
   DANCING_MIST_RENEWING_MIST: 'Renewing Mist Dancing Mist',
@@ -125,12 +133,12 @@ export const SPELL_COLORS = {
   BLACKOUT_KICK: '#8c564b',
   BLACKOUT_KICK_TOTM: '#c49c94',
   TIGER_PALM: '#e377c2',
-  UPLIFTED_SPIRITS: '#f7b6d2',
   ALTERNATE_GUST_OF_MIST: '#7f7f7f',
   ZEN_PULSE: '#c6f4f5',
   THUNDER_FOCUS_TEA: '#96ade5',
   LIFE_COCOON: '#a8d8a8',
   CHI_JI: '#d4380d',
+  YULON: '#35a853',
 };
 
 export const ID_TO_SPELL_COLOR: Partial<Record<number, string>> = {
@@ -150,7 +158,6 @@ export const ID_TO_SPELL_COLOR: Partial<Record<number, string>> = {
   [SPELLS.BLACKOUT_KICK.id]: SPELL_COLORS.BLACKOUT_KICK,
   [SPELLS.BLACKOUT_KICK_TOTM.id]: SPELL_COLORS.BLACKOUT_KICK_TOTM,
   [SPELLS.TIGER_PALM.id]: SPELL_COLORS.TIGER_PALM,
-  [SPELLS.UPLIFTED_SPIRITS_HEAL.id]: SPELL_COLORS.UPLIFTED_SPIRITS,
   [TALENTS_MONK.ZEN_PULSE_TALENT.id]: SPELL_COLORS.ZEN_PULSE,
   [TALENTS_MONK.THUNDER_FOCUS_TEA_TALENT.id]: SPELL_COLORS.THUNDER_FOCUS_TEA,
   [TALENTS_MONK.LIFE_COCOON_TALENT.id]: SPELL_COLORS.LIFE_COCOON,
@@ -162,6 +169,16 @@ export const SOOTHING_MIST_SOURCES = [
   { spell: TALENTS_MONK.SPIRITFONT_1_MISTWEAVER_TALENT, heal: SPELLS.SPIRITFONT_HOT },
 ] as const;
 
+export function getEnvelopingMistHealingIncrease(player: Combatant): number {
+  return player.hasTalent(TALENTS_MONK.MIST_WRAP_TALENT)
+    ? ENVELOPING_MIST_INCREASE + MISTWRAP_INCREASE
+    : ENVELOPING_MIST_INCREASE;
+}
+export function getEnvelopingMistDuration(player: Combatant): number {
+  return player.hasTalent(TALENTS_MONK.MIST_WRAP_TALENT)
+    ? ENV_BASE_DURATION + MISTWRAP
+    : ENV_BASE_DURATION;
+}
 export function getCurrentRSKTalent(player: Combatant): Talent {
   return player.hasTalent(TALENTS_MONK.RUSHING_WIND_KICK_MISTWEAVER_TALENT)
     ? TALENTS_MONK.RUSHING_WIND_KICK_MISTWEAVER_TALENT
@@ -171,6 +188,15 @@ export function getCurrentRSKTalentDamage(player: Combatant): Spell {
   return player.hasTalent(TALENTS_MONK.RUSHING_WIND_KICK_MISTWEAVER_TALENT)
     ? SPELLS.RUSHING_WIND_KICK_DAMAGE
     : SPELLS.RISING_SUN_KICK_DAMAGE;
+}
+export function getCurrentRSKTalentHeals(player: Combatant): Spell[] {
+  if (player.hasTalent(TALENTS_MONK.RUSHING_WIND_KICK_MISTWEAVER_TALENT)) {
+    return [SPELLS.RUSHING_WIND_KICK_HEAL, SPELLS.AT_HEAL, SPELLS.AT_CRIT_HEAL];
+  }
+  if (player.hasTalent(TALENTS_MONK.JADEFIRE_TEACHINGS_TALENT)) {
+    return [SPELLS.AT_HEAL, SPELLS.AT_CRIT_HEAL];
+  }
+  return [];
 }
 
 export function getCurrentCelestialTalent(player: Combatant): Talent {

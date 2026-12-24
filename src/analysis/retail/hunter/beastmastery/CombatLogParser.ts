@@ -10,6 +10,7 @@ import {
   CancelledCasts,
 } from '../shared';
 import CoreCombatLogParser from 'parser/core/CombatLogParser';
+import Haste from '../shared/modules/Haste';
 import Abilities from './modules/Abilities';
 import Buffs from './modules/Buffs';
 import AlwaysBeCasting from './modules/features/AlwaysBeCasting';
@@ -20,6 +21,7 @@ import BeastMasteryFocusUsage from './modules/resources/BeastMasteryFocusUsage';
 import Focus from './modules/resources/Focus';
 import BeastCleave from './modules/talents/BeastCleave';
 import BestialWrath from './modules/talents/BestialWrath';
+import Bloodshed from './modules/talents/Bloodshed';
 import CobraShot from './modules/talents/CobraShot';
 import AnimalCompanion from './modules/talents/AnimalCompanion';
 import AspectOfTheBeast from './modules/talents/AspectOfTheBeast';
@@ -45,6 +47,7 @@ class CombatLogParser extends CoreCombatLogParser {
   static specModules = {
     //Features
     abilities: Abilities,
+    haste: Haste,
     alwaysBeCasting: AlwaysBeCasting,
     buffs: Buffs,
     cancelledCasts: CancelledCasts,
@@ -83,6 +86,7 @@ class CombatLogParser extends CoreCombatLogParser {
     aspectOfTheBeast: AspectOfTheBeast,
     barbedScales: BarbedScales,
     bindingShot: BindingShot,
+    bloodshed: Bloodshed,
     darkHound: DarkHound,
     deathblow: Deathblow,
     direBeast: DireBeast,

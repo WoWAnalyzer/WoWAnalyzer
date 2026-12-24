@@ -226,7 +226,7 @@ class PlayerBreakdown extends Component<Props, State> {
                   return (
                     <tr key={combatant.id}>
                       <td style={{ width: '20%' }}>
-                        <SpecIcon icon={combatant.player.icon} /> {combatant.name}
+                        <SpecIcon spec={combatant.spec} /> {combatant.name}
                       </td>
                       <td style={{ width: 50, textAlign: 'right' }}>
                         {(Math.round(player.masteryEffectiveness * 10000) / 100).toFixed(2)}%

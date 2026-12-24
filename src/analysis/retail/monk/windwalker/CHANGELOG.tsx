@@ -1,10 +1,23 @@
 import { change, date } from 'common/changelog';
 import SPELLS from 'common/SPELLS';
 import TALENTS from 'common/TALENTS/monk';
-import { Durpn, swirl } from 'CONTRIBUTORS';
+import { Durpn, swirl, TastyArsenic } from 'CONTRIBUTORS';
 import SpellLink from 'interface/SpellLink';
 
 export default [
+  change(
+    date(2026, 9, 25),
+    <>
+      Updated the Shado-Pan single-target priority, including{' '}
+      <SpellLink spell={TALENTS.WHIRLING_DRAGON_PUNCH_TALENT} /> grace handling,{' '}
+      <SpellLink spell={SPELLS.COMBO_BREAKER_BUFF} /> precedence, and{' '}
+      <SpellLink spell={SPELLS.UNBROKEN_RHYTHM_BUFF} /> stack handling.{' '}
+      <SpellLink spell={TALENTS.ZENITH_STOMP_TALENT} /> is now suggested only while a cast granted
+      by <SpellLink spell={TALENTS.TIGEREYE_BREW_3_WINDWALKER_TALENT} /> remains available, and
+      fully consumed sets are no longer reported as unused.
+    </>,
+    TastyArsenic,
+  ),
   change(
     date(2026, 7, 22),
     <>
