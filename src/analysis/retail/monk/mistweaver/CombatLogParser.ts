@@ -42,6 +42,7 @@ import InvokeChiJi from './modules/spells/InvokeChiJi';
 import JadeSerpentStatue from './modules/spells/JadeSerpentStatue';
 import ManaTea from './modules/spells/ManaTea';
 import MistyPeaks from './modules/spells/MistyPeaks';
+import ResplendentMist from './modules/spells/ResplendentMist';
 import MistsOfLife from './modules/spells/MistsOfLife';
 import RisingMist from './modules/spells/RisingMist';
 import VivaciousVivification from './modules/spells/VivaciousVivify';
@@ -196,6 +197,7 @@ class CombatLogParser extends CoreCombatLogParser {
     manaTeaSources: ManaTeaSources,
     mistsOfLife: MistsOfLife,
     mistyPeaks: MistyPeaks,
+    resplendentMist: ResplendentMist,
     renewingMist: RenewingMist,
     mistline: Mistline,
     revival: Revival,
