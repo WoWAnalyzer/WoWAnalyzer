@@ -1,12 +1,9 @@
-import { GuideProps, Section, SubSection } from 'interface/guide';
+import { GuideProps, Section } from 'interface/guide';
 import PreparationSection from 'interface/guide/components/Preparation/PreparationSection';
-import EnergyCapWaste from 'analysis/retail/rogue/shared/guide/EnergyCapWaste';
 import { HideExplanationsToggle } from 'interface/guide/components/HideExplanationsToggle';
-import { ResourceLink, SpellLink } from 'interface';
+import { SpellLink } from 'interface';
 import SPELLS from 'common/SPELLS';
 import TALENTS from 'common/TALENTS/rogue';
-import { RoundedPanel, SideBySidePanels } from 'interface/guide/components/GuideDivs';
-import RESOURCE_TYPES from 'game/RESOURCE_TYPES';
 import CombatLogParser from './CombatLogParser';
 import CooldownGraphSubsection from './guide/CooldownGraphSubsection';
 
@@ -15,45 +12,10 @@ export const GUIDE_CORE_EXPLANATION_PERCENT = 50;
 export default function Guide({ modules, events, info }: GuideProps<typeof CombatLogParser>) {
   return (
     <>
-      <ResourceUsageSection modules={modules} events={events} info={info} />
       <CoreRotationSection modules={modules} events={events} info={info} />
       <CooldownSection modules={modules} events={events} info={info} />
       <PreparationSection />
     </>
-  );
-}
-
-function ResourceUsageSection({ info, modules }: GuideProps<typeof CombatLogParser>) {
-  const percentAtCap = modules.energyTracker.percentAtCap;
-  const energyWasted = modules.energyTracker.wasted;
-
-  return (
-    <Section title="Resource Use">
-      <SubSection title="Energy">
-        <p>
-          Your primary resource is <ResourceLink id={RESOURCE_TYPES.ENERGY.id} />. Avoid energy
-          capping, as it results in lost DPS.
-        </p>
-        <EnergyCapWaste
-          percentAtCap={percentAtCap}
-          perfectTimeAtCap={0.05}
-          goodTimeAtCap={0.1}
-          okTimeAtCap={0.15}
-          wasted={energyWasted}
-        />
-        {modules.energyGraph.plot}
-      </SubSection>
-      <SubSection title="Combo Points">
-        <p>
-          Subtlety Rogue builds and spends <ResourceLink id={RESOURCE_TYPES.COMBO_POINTS.id} />{' '}
-          strategically. Ensure you never waste combo points.
-        </p>
-        <SideBySidePanels>
-          <RoundedPanel>{modules.builderUse.chart}</RoundedPanel>
-          <RoundedPanel>{modules.finisherUse.chart}</RoundedPanel>
-        </SideBySidePanels>
-      </SubSection>
-    </Section>
   );
 }
 
