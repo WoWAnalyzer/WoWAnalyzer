@@ -8,11 +8,8 @@ import { MISTWEAVER_HEART_SPELLS, WINDWALKER_HEART_SPELLS } from '../constants';
 
 const HEART_COOLDOWN_RATE = 0.75;
 
-export const HEART_BUFFS = [
-  SPELLS.HEART_OF_THE_JADE_SERPENT_BUFF,
-  SPELLS.HEART_OF_THE_JADE_SERPENT_UNITY,
-  SPELLS.HEART_OF_THE_JADE_SERPENT_AVATAR,
-];
+// every source extends this one buff instead of applying its own
+export const HEART_BUFFS = [SPELLS.HEART_OF_THE_JADE_SERPENT_BUFF];
 
 class HeartOfTheJadeSerpent extends Analyzer {
   static dependencies = {
@@ -41,9 +38,8 @@ class HeartOfTheJadeSerpent extends Analyzer {
     );
   }
 
-  protected rateChange(abilityId: number): number {
-    const unity = abilityId === SPELLS.HEART_OF_THE_JADE_SERPENT_UNITY.id;
-    return (unity ? 2 : 1) * HEART_COOLDOWN_RATE;
+  protected rateChange(): number {
+    return HEART_COOLDOWN_RATE;
   }
 
   private get heartSpells(): number[] {
@@ -54,19 +50,8 @@ class HeartOfTheJadeSerpent extends Analyzer {
       : WINDWALKER_HEART_SPELLS;
   }
 
-  // standard hotjs and yu'lon's avatar are multiplicative,
-  // while unity overrides any others active at the same time.
-  // rate is 1.75 * 1.75 = 3.0625, matching modRate ingame
-  protected combinedRateMultiplier(buffIds: Iterable<number>): number {
-    const active = Array.from(buffIds);
-    if (active.includes(SPELLS.HEART_OF_THE_JADE_SERPENT_UNITY.id)) {
-      return 1 + this.rateChange(SPELLS.HEART_OF_THE_JADE_SERPENT_UNITY.id);
-    }
-    return active.reduce((total, buffId) => total * (1 + this.rateChange(buffId)), 1);
-  }
-
   private syncRateChange(timestamp: number) {
-    const rate = this.activeBuffs.size === 0 ? null : this.combinedRateMultiplier(this.activeBuffs);
+    const rate = this.activeBuffs.size === 0 ? null : 1 + this.rateChange();
 
     if (rate === this.appliedRate) {
       return;

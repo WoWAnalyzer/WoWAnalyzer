@@ -22,7 +22,7 @@ import STATISTIC_ORDER from 'parser/ui/STATISTIC_ORDER';
 
 // the tiger has travel time and hits more than once, landing 2-3s after the unity within trigger
 const UNITY_COURAGE_WINDOW_MS = 3000;
-// the buff fade and the heart buff can both open the same unity within
+// the heart buff lands on the same timestamp as the unity within fade, in either order
 const UNITY_DEDUPE_MS = 500;
 
 interface UnityCast {
@@ -41,6 +41,7 @@ class UnityWithin extends Analyzer.withDependencies({
   whiteTigerHealing = 0;
   whiteTigerDamage = 0;
   lastUnityTimestamp = Number.MIN_SAFE_INTEGER;
+  lastHeartTimestamp = Number.MIN_SAFE_INTEGER;
   casts: UnityCast[] = [];
 
   constructor(options: Options) {
@@ -70,23 +71,25 @@ class UnityWithin extends Analyzer.withDependencies({
       Events.refreshbuff.by(SELECTED_PLAYER).spell(SPELLS.STRENGTH_OF_THE_BLACK_OX_SHIELD),
       this.onBlackOxShield,
     );
+    // unity within applies or extends the shared heart buff
     this.addEventListener(
-      Events.applybuff.to(SELECTED_PLAYER).spell(SPELLS.HEART_OF_THE_JADE_SERPENT_UNITY),
+      Events.applybuff.to(SELECTED_PLAYER).spell(SPELLS.HEART_OF_THE_JADE_SERPENT_BUFF),
+      this.onJadeSerpent,
+    );
+    this.addEventListener(
+      Events.refreshbuff.to(SELECTED_PLAYER).spell(SPELLS.HEART_OF_THE_JADE_SERPENT_BUFF),
       this.onJadeSerpent,
     );
   }
 
   onUnityWithin(event: RemoveBuffEvent) {
-    this.openCast(event.timestamp);
-  }
-
-  // the buff removal and heart buff can land on the same timestamp in any order
-  private openCast(timestamp: number): UnityCast {
-    if (timestamp - this.lastUnityTimestamp > UNITY_DEDUPE_MS) {
-      this.casts.push({ redCrane: false, whiteTiger: false, blackOx: false, jadeSerpent: false });
-    }
-    this.lastUnityTimestamp = timestamp;
-    return this.currentCast!;
+    this.casts.push({
+      redCrane: false,
+      whiteTiger: false,
+      blackOx: false,
+      jadeSerpent: event.timestamp - this.lastHeartTimestamp <= UNITY_DEDUPE_MS,
+    });
+    this.lastUnityTimestamp = event.timestamp;
   }
 
   get currentCast(): UnityCast | undefined {
@@ -128,9 +131,12 @@ class UnityWithin extends Analyzer.withDependencies({
     }
   }
 
-  // the unity heart buff is logged just before the unity fade on the same timestamp
-  onJadeSerpent(event: ApplyBuffEvent) {
-    this.openCast(event.timestamp).jadeSerpent = true;
+  // thunder focus tea also applies the heart buff, so only count it next to a unity within
+  onJadeSerpent(event: ApplyBuffEvent | RefreshBuffEvent) {
+    this.lastHeartTimestamp = event.timestamp;
+    if (this.currentCast && event.timestamp - this.lastUnityTimestamp <= UNITY_DEDUPE_MS) {
+      this.currentCast.jadeSerpent = true;
+    }
   }
 
   // compact version of ItemHealingDone so small values do not wrap the panel
@@ -209,15 +215,6 @@ class UnityWithin extends Analyzer.withDependencies({
         }
       >
         <TalentSpellText talent={this.talent}>
-          {this.deps.heartOfTheJadeSerpent.active && (
-            <div>
-              <SpellIcon spell={TALENTS_MONK.HEART_OF_THE_JADE_SERPENT_TALENT} />{' '}
-              <>
-                ≈ {this.deps.heartOfTheJadeSerpent.unityExtraCasts.toFixed(1)}{' '}
-                <small>extra casts</small>
-              </>
-            </div>
-          )}
           <div>
             <SpellIcon spell={SPELLS.COURAGE_OF_THE_WHITE_TIGER_HEAL} />{' '}
             <TooltipElement content={<ItemDamageDone amount={this.whiteTigerDamage} />}>
