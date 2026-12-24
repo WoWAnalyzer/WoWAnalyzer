@@ -3114,6 +3114,11 @@ export const Fyperia: Contributor = {
   discord: 'Fyperia',
 };
 
+export const Gnuminator: Contributor = {
+  nickname: 'Gnuminator',
+  github: 'Gnuminator',
+};
+
 export const LittleBoyBlu: Contributor = {
   nickname: 'LittleBoyBlu',
   github: 'RyanMBlue',

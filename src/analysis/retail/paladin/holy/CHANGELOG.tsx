@@ -1,12 +1,13 @@
 import { change, date } from 'common/changelog';
 import SPELLS from 'common/SPELLS';
 import { TALENTS_PALADIN } from 'common/TALENTS/paladin';
-import { swirl, Taleria, Abelito75 } from 'CONTRIBUTORS';
+import { Gnuminator, swirl, Taleria, Abelito75 } from 'CONTRIBUTORS';
 import SpellLink from 'interface/SpellLink';
 import { ResourceLink } from 'interface';
 import RESOURCE_TYPES from 'game/RESOURCE_TYPES';
 
 export default [
+  change(date(2026, 12, 24), <>Fixed overcounting of <SpellLink spell={TALENTS_PALADIN.INFUSION_OF_LIGHT_TALENT} /> procs with <SpellLink spell={TALENTS_PALADIN.INFLORESCENCE_OF_THE_SUNWELL_TALENT} />, counted <SpellLink spell={SPELLS.HAMMER_OF_WRATH_CAST} /> as a spender instead of reporting its casts as expired charges, and removed non-functional overcap detection.</>, Gnuminator),
   change(date(2026, 10, 28), <>Updated Beacon Transfer to correctly ignore handle ticks.</>, Abelito75),
   change(date(2026, 10, 28), <>Updated <SpellLink spell={TALENTS_PALADIN.COMMANDING_LIGHT_TALENT} /> to correctly reflect a 5% buff.</>, Abelito75),
   change(date(2026, 9, 28), <>Added spells cast during <SpellLink spell={TALENTS_PALADIN.BEACON_OF_VIRTUE_TALENT}/> performance analysis.</>, swirl),

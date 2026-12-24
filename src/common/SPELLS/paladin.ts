@@ -529,6 +529,12 @@ const spells = {
     name: 'Hammer of Wrath',
     icon: 'inv12_ability_paladin_hammerofwrath',
   },
+  // The Midnight cast (all specs); the talent id 1241288 is what appears in the talent tree.
+  HAMMER_OF_WRATH_CAST: {
+    id: 1241413,
+    name: 'Hammer of Wrath',
+    icon: 'inv12_ability_paladin_hammerofwrath',
+  },
 
   // Protection
   // GoAK has a different spell ID with Glyph of the Queen
@@ -561,12 +567,6 @@ const spells = {
     id: 85416,
     name: 'Grand Crusader',
     icon: 'inv_helmet_74',
-  },
-  // Protection casts log under this ID; TALENTS.HAMMER_OF_WRATH_TALENT (1241288) is the passive/override spell
-  HAMMER_OF_WRATH_PROTECTION: {
-    id: 1241413,
-    name: 'Hammer of Wrath',
-    icon: 'inv12_ability_paladin_hammerofwrath',
   },
   VANGUARD_BUFF: {
     id: 1268810,
