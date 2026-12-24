@@ -9,6 +9,7 @@ import CelestialConduit from 'analysis/retail/monk/shared/hero/ConduitOfTheCeles
 import RestoreBalance from 'analysis/retail/monk/shared/hero/ConduitOfTheCelestials/talents/RestoreBalance';
 import AspectOfHarmony from '../heroTalents/AspectOfHarmony';
 import MeditativeFocus from '../heroTalents/MeditativeFocus';
+import EndlessDraught from '../heroTalents/EndlessDraught';
 import YulonsKnowledge from '../heroTalents/YulonsKnowledge';
 import StampedeOfTheAncients from '../heroTalents/StampedeOfTheAncients';
 import StrengthOfTheBlackOx from '../heroTalents/StrengthOfTheBlackOx';
@@ -49,6 +50,7 @@ class HeroTalentHealingStatistic extends Analyzer.withDependencies({
   pathOfTheFallingStar: PathOfTheFallingStar,
   aspectOfHarmony: AspectOfHarmony,
   meditativeFocus: MeditativeFocus,
+  endlessDraught: EndlessDraught,
 }) {
   buildTalentList(): HeroTalentModule[] {
     return (Object.values(this.deps) as HeroTalentModule[])

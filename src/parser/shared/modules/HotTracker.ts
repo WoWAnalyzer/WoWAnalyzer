@@ -21,7 +21,7 @@ import Haste from 'parser/shared/modules/Haste';
 /** Maximum duration of a refreshed HoT as a multiple of its original duration */
 const PANDEMIC_FACTOR = 1.3;
 /** Maximum increase to a refreshed HoT as a multiple of its original duration */
-const PANDEMIC_EXTRA = 0.3;
+export const PANDEMIC_EXTRA = 0.3;
 
 /** tolerated difference between expected and actual HoT fall before a 'mismatch' is logged */
 const EXPECTED_REMOVAL_THRESHOLD = 200;

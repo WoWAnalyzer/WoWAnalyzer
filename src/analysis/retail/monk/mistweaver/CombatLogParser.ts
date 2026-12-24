@@ -88,6 +88,7 @@ import YulonsKnowledge from './modules/heroTalents/YulonsKnowledge';
 import StampedeOfTheAncients from './modules/heroTalents/StampedeOfTheAncients';
 import UnityWithin from './modules/heroTalents/UnityWithin';
 import TempleTraining from './modules/heroTalents/TempleTraining';
+import EndlessDraught from './modules/heroTalents/EndlessDraught';
 import XuensGuidance from './modules/heroTalents/XuensGuidance';
 import TeachingsOfTheMonastery from './modules/spells/TeachingsOfTheMonastery';
 import NiuzaosProtection from './modules/heroTalents/NiuzaosProtection';
@@ -256,6 +257,7 @@ class CombatLogParser extends CoreCombatLogParser {
     stampedeOfTheAncients: StampedeOfTheAncients,
     unityWithin: UnityWithin,
     templeTraining: TempleTraining,
+    endlessDraught: EndlessDraught,
     xuensGuidance: XuensGuidance,
     niuzaosProtection: NiuzaosProtection,
     courageOfTheWhiteTiger: CourageOfTheWhiteTiger,
