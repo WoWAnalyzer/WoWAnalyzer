@@ -568,12 +568,6 @@ const spells = {
     name: 'Grand Crusader',
     icon: 'inv_helmet_74',
   },
-  // Protection casts log under this ID; TALENTS.HAMMER_OF_WRATH_TALENT (1241288) is the passive/override spell
-  HAMMER_OF_WRATH_PROTECTION: {
-    id: 1241413,
-    name: 'Hammer of Wrath',
-    icon: 'inv12_ability_paladin_hammerofwrath',
-  },
   VANGUARD_BUFF: {
     id: 1268810,
     name: 'Vanguard',
