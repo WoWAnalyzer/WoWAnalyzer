@@ -6,12 +6,12 @@ import HotTracker, { Tracker, HotInfo, Extension } from 'parser/shared/modules/H
 import {
   ATTRIBUTION_STRINGS,
   getEnvelopingMistDuration,
+  getTftRemExtraDuration,
   LOTUS_INFUSION_DURATION,
   MISTY_PEAKS_DURATION,
   RAPID_DIFFUSION_DURATION,
   REM_BASE_DURATION,
   RISING_MIST,
-  TFT_REM_EXTRA_DURATION,
 } from '../../constants';
 import { ApplyBuffEvent, HealEvent } from 'parser/core/Events';
 
@@ -208,7 +208,7 @@ class HotTrackerMW extends HotTracker {
       REM_BASE_DURATION +
       (combatant.hasTalent(TALENTS_MONK.LOTUS_INFUSION_TALENT) ? LOTUS_INFUSION_DURATION : 0);
     return combatant.hasBuff(TALENTS_MONK.THUNDER_FOCUS_TEA_TALENT.id)
-      ? baseDuration + TFT_REM_EXTRA_DURATION
+      ? baseDuration + getTftRemExtraDuration(combatant)
       : baseDuration;
   }
 
@@ -217,7 +217,7 @@ class HotTrackerMW extends HotTracker {
       REM_BASE_DURATION +
       (combatant.hasTalent(TALENTS_MONK.LOTUS_INFUSION_TALENT) ? LOTUS_INFUSION_DURATION : 0);
     return combatant.hasBuff(TALENTS_MONK.THUNDER_FOCUS_TEA_TALENT.id)
-      ? (baseDuration + TFT_REM_EXTRA_DURATION) *
+      ? (baseDuration + getTftRemExtraDuration(combatant)) *
           (combatant.getTalentRank(TALENTS_MONK.RISING_MIST_TALENT) * RISING_MIST)
       : baseDuration * (combatant.getTalentRank(TALENTS_MONK.RISING_MIST_TALENT) * RISING_MIST);
   }

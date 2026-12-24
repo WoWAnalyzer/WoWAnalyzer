@@ -16,6 +16,7 @@ export const LIFE_COCOON_HEALING_BOOST = 0.5;
 export const REM_BASE_DURATION = 20000;
 export const ENV_BASE_DURATION = 6000;
 export const TFT_REM_EXTRA_DURATION = 10000;
+export const ENDLESS_DRAUGHT_REM_EXTRA_DURATION = 10000;
 export const AT_TRANSFER_COEFFICIENT = 0.25;
 export const AT_MAX_TARGETS = 5;
 
@@ -178,6 +179,11 @@ export function getEnvelopingMistDuration(player: Combatant): number {
   return player.hasTalent(TALENTS_MONK.MIST_WRAP_TALENT)
     ? ENV_BASE_DURATION + MISTWRAP
     : ENV_BASE_DURATION;
+}
+export function getTftRemExtraDuration(player: Combatant): number {
+  return player.hasTalent(TALENTS_MONK.ENDLESS_DRAUGHT_TALENT)
+    ? TFT_REM_EXTRA_DURATION + ENDLESS_DRAUGHT_REM_EXTRA_DURATION
+    : TFT_REM_EXTRA_DURATION;
 }
 export function getCurrentRSKTalent(player: Combatant): Talent {
   return player.hasTalent(TALENTS_MONK.RUSHING_WIND_KICK_MISTWEAVER_TALENT)
