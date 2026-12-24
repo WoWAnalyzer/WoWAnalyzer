@@ -33,6 +33,7 @@ import MorningBreeze from '../spells/MorningBreeze';
 import Mistline from '../spells/Mistline';
 import VitalExpenditure from '../spells/VitalExpenditure';
 import DanceOfChiJi from '../spells/DanceOfChiJi';
+import ResplendentMist from '../spells/ResplendentMist';
 
 class TalentHealingStatistic extends Analyzer {
   static dependencies = {
@@ -43,6 +44,7 @@ class TalentHealingStatistic extends Analyzer {
     dancingMists: DancingMists,
     rapidDiffusion: RapidDiffusion,
     saveThemAll: SaveThemAll,
+    resplendentMist: ResplendentMist,
     mistsOfLife: MistsOfLife,
     mistWrap: MistWrap,
     sheiluns: SheilunsGift,
@@ -74,6 +76,7 @@ class TalentHealingStatistic extends Analyzer {
   protected dancingMists!: DancingMists;
   protected rapidDiffusion!: RapidDiffusion;
   protected saveThemAll!: SaveThemAll;
+  protected resplendentMist!: ResplendentMist;
   protected mistsOfLife!: MistsOfLife;
   protected mistWrap!: MistWrap;
   protected sheiluns!: SheilunsGift;
@@ -120,6 +123,9 @@ class TalentHealingStatistic extends Analyzer {
     }
     if (this.selectedCombatant.hasTalent(TALENTS_MONK.SAVE_THEM_ALL_TALENT)) {
       talentList.push(this.saveThemAll.subStatistic());
+    }
+    if (this.selectedCombatant.hasTalent(TALENTS_MONK.RESPLENDENT_MIST_TALENT)) {
+      talentList.push(this.resplendentMist.subStatistic());
     }
     if (this.selectedCombatant.hasTalent(TALENTS_MONK.MISTS_OF_LIFE_TALENT)) {
       talentList.push(this.mistsOfLife.subStatistic());
