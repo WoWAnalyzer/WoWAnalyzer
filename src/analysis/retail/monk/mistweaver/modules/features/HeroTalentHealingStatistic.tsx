@@ -7,7 +7,6 @@ import { formatPercentage } from 'common/format';
 import { Talent } from 'common/TALENTS/types';
 import CelestialConduit from 'analysis/retail/monk/shared/hero/ConduitOfTheCelestials/talents/CelestialConduit';
 import RestoreBalance from 'analysis/retail/monk/shared/hero/ConduitOfTheCelestials/talents/RestoreBalance';
-import Coalesence from 'analysis/retail/monk/shared/hero/MasterOfHarmony/talents/Coalesence';
 import AspectOfHarmony from '../heroTalents/AspectOfHarmony';
 import MeditativeFocus from '../heroTalents/MeditativeFocus';
 import YulonsKnowledge from '../heroTalents/YulonsKnowledge';
@@ -48,7 +47,6 @@ class HeroTalentHealingStatistic extends Analyzer.withDependencies({
   flowingWisdom: FlowingWisdom,
   innerCompass: InnerCompass,
   pathOfTheFallingStar: PathOfTheFallingStar,
-  coalesence: Coalesence,
   aspectOfHarmony: AspectOfHarmony,
   meditativeFocus: MeditativeFocus,
 }) {

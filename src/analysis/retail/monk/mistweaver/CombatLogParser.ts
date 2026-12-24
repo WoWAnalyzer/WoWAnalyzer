@@ -81,7 +81,6 @@ import ConduitOfTheCelestialsEventLinks from '../shared/hero/ConduitOfTheCelesti
 import CelestialConduitNormalizer from '../shared/hero/ConduitOfTheCelestials/normalizers/CelestialConduitNormalizer';
 import CelestialConduit from './modules/spells/CelestialConduit';
 import StrengthOfTheBlackOx from './modules/heroTalents/StrengthOfTheBlackOx';
-import Coalesence from '../shared/hero/MasterOfHarmony/talents/Coalesence';
 import HarmonicGambit from '../shared/hero/MasterOfHarmony/talents/HarmonicGambit';
 import AspectOfHarmony from './modules/heroTalents/AspectOfHarmony';
 import MeditativeFocus from './modules/heroTalents/MeditativeFocus';
@@ -238,7 +237,6 @@ class CombatLogParser extends CoreCombatLogParser {
     restoreBalance: RestoreBalance,
     apl: AplCheck,
     // Harmony
-    coalesence: Coalesence,
     harmonicGambit: HarmonicGambit,
 
     // Borrowed Power
