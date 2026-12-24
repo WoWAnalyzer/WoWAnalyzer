@@ -2,8 +2,17 @@ import type { JSX } from 'react';
 import AspectOfHarmonyBaseAnalyzer, {
   CastInfo,
 } from 'analysis/retail/monk/shared/hero/MasterOfHarmony/talents/AspectOfHarmonyBase';
-import { formatPercentage } from 'common/format';
+import { formatNumber, formatPercentage } from 'common/format';
+import SPELLS from 'common/SPELLS';
+import Spell from 'common/SPELLS/Spell';
 import { TALENTS_MONK } from 'common/TALENTS';
+import { Options, SELECTED_PLAYER } from 'parser/core/Analyzer';
+import Events, { HealEvent } from 'parser/core/Events';
+import SpellIcon from 'interface/SpellIcon';
+import Statistic from 'parser/ui/Statistic';
+import STATISTIC_CATEGORY from 'parser/ui/STATISTIC_CATEGORY';
+import STATISTIC_ORDER from 'parser/ui/STATISTIC_ORDER';
+import TalentSpellText from 'parser/ui/TalentSpellText';
 import { PerformanceMark } from 'interface/guide';
 import { explanationAndDataSubsection } from 'interface/guide/components/ExplanationRow';
 import { RoundedPanel } from 'interface/guide/components/GuideDivs';
@@ -31,6 +40,57 @@ const overhealingPerfRange: QualitativePerformanceThresholdRange = {
 };
 
 class AspectOfHarmony extends AspectOfHarmonyBaseAnalyzer {
+  purifiedSpiritHealing = 0;
+  hasPurifiedSpirit: boolean;
+
+  constructor(options: Options) {
+    super(options);
+    this.hasPurifiedSpirit = this.selectedCombatant.hasTalent(TALENTS_MONK.PURIFIED_SPIRIT_TALENT);
+    this.addEventListener(
+      Events.heal.by(SELECTED_PLAYER).spell(SPELLS.PURIFIED_SPIRIT_HEAL),
+      this.onPurifiedSpiritHeal,
+    );
+  }
+
+  private onPurifiedSpiritHeal(event: HealEvent) {
+    this.purifiedSpiritHealing += event.amount + (event.absorbed || 0);
+  }
+
+  get hotHealing(): number {
+    return super.healing;
+  }
+
+  override get healing(): number {
+    return this.hotHealing + this.purifiedSpiritHealing;
+  }
+
+  private healingRow(spell: Spell, amount: number) {
+    return (
+      <div>
+        <SpellIcon spell={spell} /> {formatNumber(this.owner.getPerSecond(amount))} HPS{' '}
+        <small>
+          {formatPercentage(this.owner.getPercentageOfTotalHealingDone(amount))}% of total
+        </small>
+      </div>
+    );
+  }
+
+  statistic() {
+    return (
+      <Statistic
+        position={STATISTIC_ORDER.CORE(1)}
+        size="flexible"
+        category={STATISTIC_CATEGORY.HERO_TALENTS}
+      >
+        <TalentSpellText talent={this.talent}>
+          {this.healingRow(SPELLS.ASPECT_OF_HARMONY_HOT, this.hotHealing)}
+          {this.hasPurifiedSpirit &&
+            this.healingRow(SPELLS.PURIFIED_SPIRIT_HEAL, this.purifiedSpiritHealing)}
+        </TalentSpellText>
+      </Statistic>
+    );
+  }
+
   getEntryFromCast(info: CastInfo): BoxRowEntry {
     const pctRaid = info.numBuffs / this.combatants.playerCount;
     const targetPerf = evaluateQualitativePerformanceByThreshold({
