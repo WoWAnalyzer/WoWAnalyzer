@@ -17,7 +17,7 @@ export const REM_BASE_DURATION = 20000;
 export const ENV_BASE_DURATION = 6000;
 export const TFT_REM_EXTRA_DURATION = 10000;
 export const ENDLESS_DRAUGHT_REM_EXTRA_DURATION = 10000;
-export const AT_TRANSFER_COEFFICIENT = 0.25;
+export const AT_TRANSFER_COEFFICIENT = 0.21;
 export const AT_MAX_TARGETS = 5;
 
 // Talent Constants
