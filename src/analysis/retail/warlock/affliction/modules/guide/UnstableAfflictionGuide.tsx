@@ -32,14 +32,14 @@ function UnstableAfflictionGuide({ unstableAffliction, fightStart, fightEnd }: P
   const bosses = unstableAffliction.bossHistories;
   const bars = bosses.length ? (
     <div>
-      {bosses.map(({ name, history }, idx) => (
+      {bosses.map(({ name, history, start, end }, idx) => (
         <div key={idx}>
           <strong>{name}</strong>
           <BuffUptimeBar
             spell={SPELLS.UNSTABLE_AFFLICTION}
             buffHistory={history}
-            startTime={fightStart}
-            endTime={fightEnd}
+            startTime={start}
+            endTime={end}
             maxStacks={unstableAffliction.maxObservedStacks(history)}
           />
         </div>
