@@ -60,7 +60,7 @@ const PATCHES: Patch[] = [
   },
   {
     name: '1.60.1',
-    timestamp: 0,
+    timestamp: 1793833200000,
     urlPrefix: '',
     isCurrent: true,
     gameVersion: 7,
