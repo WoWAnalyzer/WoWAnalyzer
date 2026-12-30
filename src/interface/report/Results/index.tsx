@@ -153,6 +153,9 @@ const Results = (props: PassedProps) => {
     const zone = ZONES.find((zone) => zone.id === props.report.zone);
 
     switch (wclGameVersionToExpansion(props.report.gameVersion)) {
+      case Expansion.Forever:
+        dispatch(setBaseUrl('https://www.wowhead.com/forever/'));
+        break;
       case Expansion.MistsOfPandaria:
         dispatch(setBaseUrl('https://www.wowhead.com/mop-classic/'));
         break;

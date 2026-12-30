@@ -1,5 +1,6 @@
 enum Expansion {
   Vanilla = 1,
+  Forever = 1.6,
   TheBurningCrusade = 2,
   WrathOfTheLichKing = 3,
   Cataclysm = 4,

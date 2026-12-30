@@ -58,6 +58,14 @@ const PATCHES: Patch[] = [
     gameVersion: 6,
     expansion: Expansion.MistsOfPandaria,
   },
+  {
+    name: '1.60.1',
+    timestamp: 0,
+    urlPrefix: '',
+    isCurrent: true,
+    gameVersion: 7,
+    expansion: Expansion.Forever,
+  },
 ];
 
 export default PATCHES;
