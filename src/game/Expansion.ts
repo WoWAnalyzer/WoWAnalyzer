@@ -11,6 +11,7 @@ enum Expansion {
   Dragonflight = 10,
   TheWarWithin = 11,
   Midnight = 12,
+  Forever = 25,
 }
 
 enum ExpansionName {
@@ -34,12 +35,15 @@ export function isCurrentExpansion(expansion: Expansion): boolean {
 }
 
 export function isRetailExpansion(expansion: Expansion): boolean {
-  return expansion >= Expansion.Legion;
+  return expansion >= Expansion.Legion && expansion !== Expansion.Forever;
 }
 
 export function isClassicExpansion(expansion: Expansion): boolean {
   // one day, we're going to have to deal with Classic Legion and things are going to get very messy
-  return expansion >= Expansion.Vanilla && expansion <= Expansion.MistsOfPandaria;
+  return (
+    expansion === Expansion.Forever ||
+    (expansion >= Expansion.Vanilla && expansion <= Expansion.MistsOfPandaria)
+  );
 }
 
 export default Expansion;

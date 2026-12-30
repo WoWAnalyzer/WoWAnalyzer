@@ -17,7 +17,9 @@ export type MidnightPatchVersion = StringWithAutocompleteOptions<
 
 export type MistsPatchVersion = StringWithAutocompleteOptions<`5.${4 | 5}.${0 | 4}`>;
 
-export type AnyPatchVersion = MidnightPatchVersion | MistsPatchVersion;
+export type ForeverPatchVersion = StringWithAutocompleteOptions<`1.60.${1}`>;
+
+export type AnyPatchVersion = MidnightPatchVersion | MistsPatchVersion | ForeverPatchVersion;
 
 export enum SupportLevel {
   /**

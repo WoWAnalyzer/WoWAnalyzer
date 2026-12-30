@@ -98,6 +98,9 @@ interface Props {
 }
 
 const ReportRaidBuffList = ({ report, players }: Props) => {
+  if (wclGameVersionToBranch(report.gameVersion) === GameBranch.Forever) {
+    return null;
+  }
   const isRetail = wclGameVersionToBranch(report.gameVersion) === GameBranch.Retail;
   const getCompositionBreakdown = (combatants: PlayerDetails[]) => {
     const results = new Map<Spell, number>();

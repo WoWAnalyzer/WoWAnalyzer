@@ -106,7 +106,8 @@ const PlayerTile = ({ player, makeUrl, config }: PlayerTileProps) => {
   const dispatch = useWaDispatch();
   const { fight } = useFight();
   const { report } = useReport();
-  const classic = wclGameVersionToBranch(report.gameVersion) === GameBranch.Classic;
+  const branch = wclGameVersionToBranch(report.gameVersion);
+  const classic = branch === GameBranch.Classic;
 
   useEffect(() => {
     const load = async () => {
@@ -125,16 +126,16 @@ const PlayerTile = ({ player, makeUrl, config }: PlayerTileProps) => {
       }
     };
 
-    if (!characterInfo) {
+    if (!characterInfo && branch !== GameBranch.Forever) {
       // noinspection JSIgnoredPromiseFromCall
       load();
     }
-  }, [classic, characterInfo, player, dispatch]);
+  }, [branch, classic, characterInfo, player, dispatch]);
 
   const avatar = makeThumbnailUrl(characterInfo, classic);
 
   if (!config) {
-    config = getConfig(GameBranch.Classic, 0, player);
+    config = getConfig(wclGameVersionToBranch(report.gameVersion), 0, player);
   }
   const spec = config?.spec;
 

@@ -48,6 +48,7 @@ import SpellLink from 'interface/SpellLink';
 
 // prettier-ignore
 export default [
+  change(date(2026, 12, 29), 'Recognize WoW Forever reports. Specs are not supported yet.', jazminite),
   change(date(2026, 12, 11), <>Liquid Luster now counts as a combat potion in the potion usage check.</>, Lassitude),
   change(date(2026, 12, 8), <><p>Updated multiple translation files to match their English counterparts.</p></>, Naltarunir),
   change(date(2026, 12, 4), <><p>Fixed an error that prevented the spec-icons from being displayed in the PlayerBreakdown and the LowHealthHealing (triage) module.</p></>, Naltarunir),
