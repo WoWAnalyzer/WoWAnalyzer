@@ -16,7 +16,10 @@ export const LIFE_COCOON_HEALING_BOOST = 0.5;
 export const REM_BASE_DURATION = 20000;
 export const ENV_BASE_DURATION = 6000;
 export const TFT_REM_EXTRA_DURATION = 10000;
-export const AT_TRANSFER_COEFFICIENT = 0.25;
+export const ENDLESS_DRAUGHT_REM_EXTRA_DURATION = 10000;
+export const ENDLESS_DRAUGHT_AT_MULTIPLIER = 2;
+export const ENDLESS_DRAUGHT_ENV_INSTANT_INCREASE = 1.0;
+export const AT_TRANSFER_COEFFICIENT = 0.21;
 export const AT_MAX_TARGETS = 5;
 
 // Talent Constants
@@ -42,7 +45,7 @@ export const INVIGORATING_MISTS_INCREASE = 5;
 export const MAX_CHIJI_STACKS = 3;
 export const CHIJI_REDUCTION = 0.2;
 export const MANA_TEA_MAX_STACKS = 20;
-export const REFRESHMENT_MANA_TEA_STACKS = 5;
+export const REFRESHMENT_MANA_TEA_STACKS = 3;
 // the stacks from refreshment land within ~25ms of the life cocoon cast
 export const REFRESHMENT_WINDOW_MS = 100;
 export const JADE_BOND_INC = 0.2;
@@ -80,10 +83,13 @@ export const SPIRITFONT_INCREASE_DURING_HOT = 1.5;
 export const SECRET_INFUSION_INCREASE_PER_RANK = 0.04;
 export const MORNING_BREEZE_INCREASE = 0.08; // per mw mastery %
 export const HEART_OF_THE_JADE_SERPENT_DURATION = 8000;
+export const HEART_OF_THE_JADE_SERPENT_UNITY_DURATION = 8000;
+export const HEART_OF_THE_JADE_SERPENT_AVATAR_DURATION = 4000;
 export const MISTLINE_INCREASE = 5.0;
 export const VITAL_EXPENDITURE_HEALING_INCREASE = 3.0;
 export const VITAL_EXPENDITURE_MANA_INCREASE = 2.0;
 export const DANCE_OF_CHI_JI_INCREASE = 4.0;
+export const RESPLENDENT_MIST_MAX_INCREASE_PER_RANK = 0.6;
 
 export const ATTRIBUTION_STRINGS = {
   BOUNCED: 'Bounced',
@@ -178,6 +184,11 @@ export function getEnvelopingMistDuration(player: Combatant): number {
   return player.hasTalent(TALENTS_MONK.MIST_WRAP_TALENT)
     ? ENV_BASE_DURATION + MISTWRAP
     : ENV_BASE_DURATION;
+}
+export function getTftRemExtraDuration(player: Combatant): number {
+  return player.hasTalent(TALENTS_MONK.ENDLESS_DRAUGHT_TALENT)
+    ? TFT_REM_EXTRA_DURATION + ENDLESS_DRAUGHT_REM_EXTRA_DURATION
+    : TFT_REM_EXTRA_DURATION;
 }
 export function getCurrentRSKTalent(player: Combatant): Talent {
   return player.hasTalent(TALENTS_MONK.RUSHING_WIND_KICK_MISTWEAVER_TALENT)

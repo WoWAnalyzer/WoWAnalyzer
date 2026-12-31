@@ -195,8 +195,12 @@ class ManaTeaGraph extends Analyzer {
   }
 
   onStackGain(event: ApplyBuffStackEvent) {
-    if (this.isRefreshmentGain(event.timestamp)) {
-      this.trackRefreshment(event, event.stack - this.currentStacks);
+    const gained = event.stack - this.currentStacks;
+    if (
+      this.isRefreshmentGain(event.timestamp) &&
+      (gained > 1 || event.stack === MANA_TEA_MAX_STACKS)
+    ) {
+      this.trackRefreshment(event, gained);
     }
     this.setStacks(event.timestamp, event.stack);
   }

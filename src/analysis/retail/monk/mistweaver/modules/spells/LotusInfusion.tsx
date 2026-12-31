@@ -7,10 +7,10 @@ import SPELLS from 'common/SPELLS';
 import { calculateEffectiveHealing, calculateOverhealing } from 'parser/core/EventCalculateLib';
 import { ABILITIES_AFFECTED_BY_HEALING_INCREASES } from 'analysis/retail/monk/shared/constants';
 import {
+  getTftRemExtraDuration,
   LOTUS_INFUSION_BOOST,
   REM_BASE_DURATION,
   RISING_MIST,
-  TFT_REM_EXTRA_DURATION,
 } from '../../constants';
 import { ReactNode } from 'react';
 import Statistic from 'parser/ui/Statistic';
@@ -69,11 +69,13 @@ class LotusInfusion extends Analyzer {
       //determine base and max duration
       let baseDuartion;
       const tftDuration =
-        (REM_BASE_DURATION + TFT_REM_EXTRA_DURATION + LOTUS_INFUSION_BOOST) *
+        (REM_BASE_DURATION +
+          getTftRemExtraDuration(this.selectedCombatant) +
+          LOTUS_INFUSION_BOOST) *
         (this.risingMistActive ? RISING_MIST : 0);
 
       if ((hot.maxDuration || 0) >= tftDuration) {
-        baseDuartion = REM_BASE_DURATION + TFT_REM_EXTRA_DURATION;
+        baseDuartion = REM_BASE_DURATION + getTftRemExtraDuration(this.selectedCombatant);
       } else {
         baseDuartion = REM_BASE_DURATION;
       }

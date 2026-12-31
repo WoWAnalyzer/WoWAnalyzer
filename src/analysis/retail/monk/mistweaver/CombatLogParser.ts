@@ -42,6 +42,7 @@ import InvokeChiJi from './modules/spells/InvokeChiJi';
 import JadeSerpentStatue from './modules/spells/JadeSerpentStatue';
 import ManaTea from './modules/spells/ManaTea';
 import MistyPeaks from './modules/spells/MistyPeaks';
+import ResplendentMist from './modules/spells/ResplendentMist';
 import MistsOfLife from './modules/spells/MistsOfLife';
 import RisingMist from './modules/spells/RisingMist';
 import VivaciousVivification from './modules/spells/VivaciousVivify';
@@ -81,7 +82,6 @@ import ConduitOfTheCelestialsEventLinks from '../shared/hero/ConduitOfTheCelesti
 import CelestialConduitNormalizer from '../shared/hero/ConduitOfTheCelestials/normalizers/CelestialConduitNormalizer';
 import CelestialConduit from './modules/spells/CelestialConduit';
 import StrengthOfTheBlackOx from './modules/heroTalents/StrengthOfTheBlackOx';
-import Coalesence from '../shared/hero/MasterOfHarmony/talents/Coalesence';
 import HarmonicGambit from '../shared/hero/MasterOfHarmony/talents/HarmonicGambit';
 import AspectOfHarmony from './modules/heroTalents/AspectOfHarmony';
 import MeditativeFocus from './modules/heroTalents/MeditativeFocus';
@@ -89,6 +89,7 @@ import YulonsKnowledge from './modules/heroTalents/YulonsKnowledge';
 import StampedeOfTheAncients from './modules/heroTalents/StampedeOfTheAncients';
 import UnityWithin from './modules/heroTalents/UnityWithin';
 import TempleTraining from './modules/heroTalents/TempleTraining';
+import EndlessDraught from './modules/heroTalents/EndlessDraught';
 import XuensGuidance from './modules/heroTalents/XuensGuidance';
 import TeachingsOfTheMonastery from './modules/spells/TeachingsOfTheMonastery';
 import NiuzaosProtection from './modules/heroTalents/NiuzaosProtection';
@@ -196,6 +197,7 @@ class CombatLogParser extends CoreCombatLogParser {
     manaTeaSources: ManaTeaSources,
     mistsOfLife: MistsOfLife,
     mistyPeaks: MistyPeaks,
+    resplendentMist: ResplendentMist,
     renewingMist: RenewingMist,
     mistline: Mistline,
     revival: Revival,
@@ -238,7 +240,6 @@ class CombatLogParser extends CoreCombatLogParser {
     restoreBalance: RestoreBalance,
     apl: AplCheck,
     // Harmony
-    coalesence: Coalesence,
     harmonicGambit: HarmonicGambit,
 
     // Borrowed Power
@@ -258,6 +259,7 @@ class CombatLogParser extends CoreCombatLogParser {
     stampedeOfTheAncients: StampedeOfTheAncients,
     unityWithin: UnityWithin,
     templeTraining: TempleTraining,
+    endlessDraught: EndlessDraught,
     xuensGuidance: XuensGuidance,
     niuzaosProtection: NiuzaosProtection,
     courageOfTheWhiteTiger: CourageOfTheWhiteTiger,

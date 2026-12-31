@@ -116,16 +116,11 @@ class BaseCelestialAnalyzer extends Analyzer {
 
     if (this.isFlowingWisdomActive) {
       this.addEventListener(
-        Events.applybuff.by(SELECTED_PLAYER).spell([
-          SPELLS.HEART_OF_THE_JADE_SERPENT_BUFF, // hotjs from tft
-          SPELLS.HEART_OF_THE_JADE_SERPENT_UNITY, // technically fine, i suppose
-        ]),
+        Events.applybuff.by(SELECTED_PLAYER).spell(SPELLS.HEART_OF_THE_JADE_SERPENT_BUFF),
         this.onHotjsApply,
       );
       this.addEventListener(
-        Events.removebuff
-          .by(SELECTED_PLAYER)
-          .spell([SPELLS.HEART_OF_THE_JADE_SERPENT_BUFF, SPELLS.HEART_OF_THE_JADE_SERPENT_UNITY]),
+        Events.removebuff.by(SELECTED_PLAYER).spell(SPELLS.HEART_OF_THE_JADE_SERPENT_BUFF),
         this.onHotjsRemove,
       );
     }
@@ -160,9 +155,7 @@ class BaseCelestialAnalyzer extends Analyzer {
       averageHaste: 0,
       deathTimestamp: 0,
       castRsk: false,
-      hotjsOnCast:
-        this.selectedCombatant.hasBuff(SPELLS.HEART_OF_THE_JADE_SERPENT_BUFF.id) ||
-        this.selectedCombatant.hasBuff(SPELLS.HEART_OF_THE_JADE_SERPENT_UNITY.id),
+      hotjsOnCast: this.selectedCombatant.hasBuff(SPELLS.HEART_OF_THE_JADE_SERPENT_BUFF.id),
       hotjsDuringWindow: false,
       hotjsActiveDuration: 0,
       spiritfontActiveDuring: false,
@@ -419,8 +412,6 @@ class BaseCelestialAnalyzer extends Analyzer {
         SPELLS.SPIRITFONT_ACTIVE_BUFF,
       combatant.hasTalent(TALENTS_MONK.HEART_OF_THE_JADE_SERPENT_TALENT) &&
         SPELLS.HEART_OF_THE_JADE_SERPENT_BUFF,
-      combatant.hasTalent(TALENTS_MONK.UNITY_WITHIN_TALENT) &&
-        SPELLS.HEART_OF_THE_JADE_SERPENT_UNITY,
     ].filter((aura): aura is Spell => Boolean(aura));
 
     return (

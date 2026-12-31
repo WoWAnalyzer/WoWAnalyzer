@@ -220,7 +220,7 @@ const spells = {
     name: 'Mantra of Purity',
     icon: 'ability_monk_domeofmist',
   },
-  MANTRA_OF_PURITY_HEAL: {
+  MANTRA_OF_PURITY_ABSORB: {
     id: 451452,
     name: 'Mantra of Purity',
     icon: 'ability_monk_domeofmist',
@@ -1146,6 +1146,11 @@ const spells = {
     id: 450711,
     name: 'Aspect of Harmony',
     icon: 'ability_evoker_essenceburst3',
+  },
+  PURIFIED_SPIRIT_HEAL: {
+    id: 450805,
+    name: 'Purified Spirit',
+    icon: 'ability_monk_explodingjadeblossom',
   },
   PATH_OF_RESURGENCE_BUFF: {
     ...talents.PATH_OF_RESURGENCE_TALENT,
