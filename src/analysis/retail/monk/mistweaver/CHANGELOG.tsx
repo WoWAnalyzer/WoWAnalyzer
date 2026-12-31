@@ -8,6 +8,10 @@ import SpellLink from 'interface/SpellLink';
 
 // prettier-ignore
 export default [
+  change(date(2026, 12, 31), <>Added <SpellLink spell={TALENTS_MONK.ENDLESS_DRAUGHT_TALENT}/> and <SpellLink spell={TALENTS_MONK.RESPLENDENT_MIST_TALENT}/> modules.</>, swirl),
+  change(date(2026, 12, 31), <>Updated <SpellLink spell={TALENTS_MONK.HEART_OF_THE_JADE_SERPENT_TALENT}/> to track a single extended buff at 75% cooldown rate.</>, swirl),
+  change(date(2026, 12, 31), <>Updated <SpellLink spell={TALENTS_MONK.ENERGIZING_BREW_TALENT}/>, <SpellLink spell={TALENTS_MONK.REFRESHMENT_TALENT}/>, <SpellLink spell={SPELLS.ANCIENT_TEACHINGS}/>, and <SpellLink spell={TALENTS_MONK.MANTRA_OF_PURITY_TALENT}/> for 12.2.</>, swirl),
+  change(date(2026, 12, 31), <>Added <SpellLink spell={TALENTS_MONK.PURIFIED_SPIRIT_TALENT}/> healing to <SpellLink spell={TALENTS_MONK.ASPECT_OF_HARMONY_TALENT}/> and removed the <SpellLink spell={TALENTS_MONK.COALESCENCE_TALENT}/> statistic.</>, swirl),
   change(date(2026, 11, 14), <>Fixed fully channeled <SpellLink spell={TALENTS_MONK.CELESTIAL_CONDUIT_MISTWEAVER_TALENT}/> casts being marked as cancelled.</>, swirl),
   change(date(2026, 10, 26), <>Added a Mana section with mana and <SpellLink spell={TALENTS_MONK.MANA_TEA_TALENT}/> stack graphs to the Overview tab.</>, swirl),
   change(date(2026, 10, 26), <>Added <SpellLink spell={TALENTS_MONK.REFRESHMENT_TALENT}/> to <SpellLink spell={TALENTS_MONK.MANA_TEA_TALENT}/> stack tracking and fixed <SpellLink spell={TALENTS_MONK.LIFECYCLES_TALENT}/> stack tracking at the cap.</>, swirl),
