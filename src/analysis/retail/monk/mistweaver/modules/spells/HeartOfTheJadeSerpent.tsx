@@ -1,5 +1,5 @@
 import BaseHotJS, {
-  HEART_BUFFS,
+  HEART_BUFF,
 } from 'analysis/retail/monk/shared/hero/ConduitOfTheCelestials/talents/HeartOfTheJadeSerpent';
 import { MISTWEAVER_HEART_SPELLS } from 'analysis/retail/monk/shared/hero/ConduitOfTheCelestials/constants';
 import SPELLS from 'common/SPELLS';
@@ -89,11 +89,11 @@ class HeartOfTheJadeSerpent extends BaseHotJS {
     );
 
     this.addEventListener(
-      Events.applybuff.by(SELECTED_PLAYER).spell(HEART_BUFFS),
+      Events.applybuff.by(SELECTED_PLAYER).spell(HEART_BUFF),
       this.onWindowApply,
     );
     this.addEventListener(
-      Events.removebuff.by(SELECTED_PLAYER).spell(HEART_BUFFS),
+      Events.removebuff.by(SELECTED_PLAYER).spell(HEART_BUFF),
       this.onWindowRemove,
     );
     this.addEventListener(
