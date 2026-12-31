@@ -9,7 +9,7 @@ import { MISTWEAVER_HEART_SPELLS, WINDWALKER_HEART_SPELLS } from '../constants';
 const HEART_COOLDOWN_RATE = 0.75;
 
 // every source extends this one buff instead of applying its own
-export const HEART_BUFFS = [SPELLS.HEART_OF_THE_JADE_SERPENT_BUFF];
+export const HEART_BUFF = SPELLS.HEART_OF_THE_JADE_SERPENT_BUFF;
 
 class HeartOfTheJadeSerpent extends Analyzer {
   static dependencies = {
@@ -29,11 +29,11 @@ class HeartOfTheJadeSerpent extends Analyzer {
     this.active = this.selectedCombatant.hasTalent(TALENTS_MONK.HEART_OF_THE_JADE_SERPENT_TALENT);
 
     this.addEventListener(
-      Events.applybuff.by(SELECTED_PLAYER).spell(HEART_BUFFS),
+      Events.applybuff.by(SELECTED_PLAYER).spell(HEART_BUFF),
       this.onApplyBuff,
     );
     this.addEventListener(
-      Events.removebuff.by(SELECTED_PLAYER).spell(HEART_BUFFS),
+      Events.removebuff.by(SELECTED_PLAYER).spell(HEART_BUFF),
       this.onRemoveBuff,
     );
   }
