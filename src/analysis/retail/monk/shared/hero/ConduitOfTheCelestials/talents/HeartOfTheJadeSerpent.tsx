@@ -28,10 +28,7 @@ class HeartOfTheJadeSerpent extends Analyzer {
     this.isMW = this.selectedCombatant.specId === SPECS.MISTWEAVER_MONK.id;
     this.active = this.selectedCombatant.hasTalent(TALENTS_MONK.HEART_OF_THE_JADE_SERPENT_TALENT);
 
-    this.addEventListener(
-      Events.applybuff.by(SELECTED_PLAYER).spell(HEART_BUFF),
-      this.onApplyBuff,
-    );
+    this.addEventListener(Events.applybuff.by(SELECTED_PLAYER).spell(HEART_BUFF), this.onApplyBuff);
     this.addEventListener(
       Events.removebuff.by(SELECTED_PLAYER).spell(HEART_BUFF),
       this.onRemoveBuff,
